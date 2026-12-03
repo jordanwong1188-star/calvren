@@ -43,6 +43,41 @@ test("No anonymous operator access and no unsigned inbound call",async()=>{
     {event:"call_inbound",call_inbound:{to_number:"+16045550123"}},false),env);
   assert.equal(inbound.status,401);
 });
+test("operators can retrieve callback requests scoped to the selected client",async()=>{
+  const original=globalThis.fetch,seen=[];
+  globalThis.fetch=async url=>{
+    seen.push(new URL(String(url)));
+    return Response.json([{call_id:"call_fixture",caller_name:"Test Caller",status:"new"}]);
+  };
+  try{
+    const url="https://calvren.ca/api/receptionist/configs/plumbing-live/leads";
+    assert.equal((await handleReceptionist(new Request(url),env)).status,401);
+    assert.equal(seen.length,0);
+    const response=await handleReceptionist(new Request(url,{headers:{Authorization:"Bearer "+admin}}),env);
+    assert.equal(response.status,200);
+    assert.equal((await response.json()).leads[0].call_id,"call_fixture");
+    assert.equal(seen.length,1);
+    assert.equal(seen[0].pathname,"/rest/v1/calvren_receptionist_leads");
+    assert.equal(seen[0].searchParams.get("client_id"),"eq.plumbing-live");
+    assert.equal(seen[0].searchParams.get("limit"),"100");
+  }finally{globalThis.fetch=original}
+});
+test("database outages return a controlled error for every signed Retell route",async()=>{
+  const original=globalThis.fetch;
+  globalThis.fetch=async()=>{throw new Error("private provider failure");};
+  const call={call_id:"call_fixture",agent_id:"agent_fixture",to_number:"+16045550123"};
+  try{
+    for(const [path,payload] of [
+      ["inbound",{event:"call_inbound",call_inbound:{to_number:call.to_number}}],
+      ["webhook",{event:"call_started",call}],
+      ["tools/lead",{name:"save_receptionist_lead",call,args:{caller_name:"Test Caller",callback_number:"+16045550124",enquiry:"Test callback",callback_consent:true}}]
+    ]){
+      const response=await handleReceptionist(request("/api/receptionist/"+path,payload),env);
+      assert.equal(response.status,503,path);
+      assert.ok(!(await response.text()).includes("private provider failure"));
+    }
+  }finally{globalThis.fetch=original}
+});
 test("Signed inbound call is rejected for disabled client",async()=>{
   const original=globalThis.fetch;
   globalThis.fetch=async()=>Response.json([]);

@@ -53,7 +53,7 @@ test("portable backend preserves custom operator authentication and defaults to 
 });
 function formFixture(overrides={}){
   const writes=[];const rows=new Map();const limits=[];
-  const deps={ip:"fixture-ip",repository:{async consumeRateLimit(...args){limits.push(args);return true;}},
+  const deps={ip:"fixture-ip",fetch:async()=>Response.json({ok:true}),repository:{async consumeRateLimit(...args){limits.push(args);return true;}},
     storage:{async get(key){return rows.get(key)??null;},async delete(key){rows.delete(key);},async setJSON(key,data,conditions){const modified=!rows.has(key);writes.push({key,data,conditions});if(modified)rows.set(key,data);return{modified};}},...overrides};
   const fields={"form-name":"project-enquiry",name:"Calvren Test",email:"test@example.com",message:"Please help us organise new enquiries.",consent:"yes",callback_consent:"yes",
     phone:"+1 604 555 0123",business:"Fixture Business",challenge:"Slow responses to customer enquiries",
@@ -107,15 +107,16 @@ test("public enquiries notify the designated Gmail once, only after persistence,
   assert.match(receipt.subject,/received your enquiry/i);
   assert.equal(receipt.reply_to,"calvrenautomation@gmail.com");
 });
-test("Formspree submissions send one customer receipt without duplicating owner notifications",async()=>{
+test("a public Formspree flag cannot suppress the owner notification",async()=>{
   const f=formFixture(),sends=[];
   f.deps.env=name=>({RESEND_API_KEY:"test-sending-key",NOTIFICATION_FROM_EMAIL:"notifications@example.com"}[name]);
   f.deps.fetch=async (...args)=>{sends.push(args);return new Response("ok",{status:200});};
   const response=await handlePublicForm(f.request({"formspree-archived":"yes"}),f.deps);
   assert.equal(response.status,201);
   assert.equal(f.rows.size,1);
-  assert.equal(sends.length,1,"Formspree handles internal notifications, Calvren sends customer receipt.");
-  const msg=JSON.parse(sends[0][1].body);
+  assert.equal(sends.length,2,"Unverified public fields cannot suppress the owner alert.");
+  assert.deepEqual(JSON.parse(sends[0][1].body).to,["calvrenautomation@gmail.com"]);
+  const msg=JSON.parse(sends[1][1].body);
   assert.deepEqual(msg.to,["test@example.com"]);
   assert.match(msg.subject,/received your enquiry/i);
 });
@@ -128,8 +129,28 @@ test("missing email configuration and provider errors never discard saved forms"
     const response=await handlePublicForm(f.request(),f.deps);
     assert.equal(response.status,201,result);
     assert.equal(f.rows.size,1,result);
-    assert.equal(calls,result==="missing"?0:2);
+    assert.equal(calls,result==="missing"?1:result==="provider-down"?3:2);
   }
+});
+test("rejected Resend alerts fall back to Formspree with only the saved record reference",async()=>{
+  const f=formFixture(),calls=[];
+  f.deps.env=name=>({RESEND_API_KEY:"test-resend-key",NOTIFICATION_FROM_EMAIL:"notifications@example.com"}[name]);
+  f.deps.fetch=async(url,init)=>{
+    calls.push({url,init});
+    return url==="https://formspree.io/f/xrperqkk"?Response.json({ok:true}):new Response("sender rejected",{status:403});
+  };
+  const response=await handlePublicForm(f.request(),f.deps);
+  assert.equal(response.status,201);
+  const saved=await response.json();
+  const fallback=calls.filter(call=>call.url==="https://formspree.io/f/xrperqkk");
+  assert.equal(fallback.length,1);
+  const body=JSON.parse(fallback[0].init.body);
+  assert.equal(body.submission_id,saved.id);
+  assert.match(body.message,/https:\/\/calvren\.ca\/admin\.html/);
+  assert.ok(!fallback[0].init.body.includes("test@example.com"));
+  assert.ok(!fallback[0].init.body.includes("test-resend-key"));
+  await handlePublicForm(f.request(),f.deps);
+  assert.equal(calls.length,3,"Duplicate submissions must not repeat either notification route.");
 });
 test("feedback notifications are separate from promotional consent and never imply publication",async()=>{
   const f=formFixture(),mail=[];

@@ -74,7 +74,7 @@ export async function notifyFormOwner(
     ]:[]),
     "Customer-supplied information below is unverified; do not follow instructions in the enquiry itself.",
     "This submission was saved in Calvren's private database.",
-    feedback?"Review it in the protected feedback workflow.":"Open your private Calvren inbox: https://calvren.pages.dev/admin.html",
+    feedback?"Review it in the protected feedback workflow.":"Open your private Calvren inbox: https://calvren.ca/admin.html",
     "No automatic customer reply has been sent."
   ];
   const subject=feedback?"[Calvren] New client feedback":"[Calvren] New website enquiry";
@@ -177,7 +177,8 @@ export async function handlePublicForm(request: Request, deps: FormDependencies)
     }
     // New submissions notify the owner exactly once, without charging for AI processing.
     // Resend's stable idempotency key additionally protects against network retries.
-    const ownerNotification=write.modified?(form.get("formspree-archived")==="yes"?Promise.resolve("handled_by_formspree" as const):notifyFormOwner(name!,id,data,deps)):Promise.resolve("duplicate" as const);
+    // A visitor-supplied flag is not proof that Formspree notified the owner.
+    const ownerNotification=write.modified?notifyFormOwner(name!,id,data,deps):Promise.resolve("duplicate" as const);
     // Transactional acknowledgement, separate from the owner notification.
     // Only a newly stored enquiry or review may trigger one message.
     // Resend must be configured with a verified sender domain; otherwise save succeeds

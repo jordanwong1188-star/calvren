@@ -148,15 +148,15 @@ async function captureLead(request:Request,env:Env):Promise<Response>{
 export async function handleReceptionist(request:Request,env:Env):Promise<Response>{
   const path=new URL(request.url).pathname;
   try{
-    if(path==="/api/receptionist/inbound")return inbound(request,env);
-    if(path==="/api/receptionist/webhook")return eventWebhook(request,env);
-    if(path==="/api/receptionist/tools/lead")return captureLead(request,env);
+    if(path==="/api/receptionist/inbound")return await inbound(request,env);
+    if(path==="/api/receptionist/webhook")return await eventWebhook(request,env);
+    if(path==="/api/receptionist/tools/lead")return await captureLead(request,env);
     if(!adminAuthorized(request,env("CALVREN_ADMIN_TOKEN")))return json({error:"Operator authentication required"},401);
     if(path==="/api/receptionist/configs"&&request.method==="GET"){
       const rows=await db(env,"calvren_receptionist_configs?select=client_id,retell_agent_id,retell_phone_number,enabled,updated_at&order=updated_at.desc&limit=100");
       return json({ok:true,retell_webhook_key_configured:!!env("RETELL_WEBHOOK_KEY"),configs:rows});
     }
-    const m=/^\/api\/receptionist\/configs\/([A-Za-z0-9][A-Za-z0-9_-]{0,99})(?:\/(activate|deactivate|calls))?$/.exec(path);
+    const m=/^\/api\/receptionist\/configs\/([A-Za-z0-9][A-Za-z0-9_-]{0,99})(?:\/(activate|deactivate|calls|leads))?$/.exec(path);
     if(!m||!clientId.test(m[1]))return json({error:"Not found"},404);
     const id=m[1],action=m[2]||"";
     if(action==="leads"&&request.method==="GET"){
