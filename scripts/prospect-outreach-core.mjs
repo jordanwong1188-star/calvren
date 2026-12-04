@@ -39,7 +39,7 @@ export function eligible(r,queue,journal,now=new Date()){
 }
 export function select(queue,journal,now=new Date()){
   if(!recent(queue.suppressionCheckedAt,now,1))return [];
-  const remaining=Math.max(0,3-journal.filter(x=>x.day===day(now)).length);
+  const remaining=Math.max(0,5-journal.filter(x=>x.day===day(now)).length);
   const seen=new Set(),hosts=new Set();
   return queue.leads.filter(r=>eligible(r,queue,journal,now)).sort((a,b)=>b.score-a.score).filter(r=>{
     const e=norm(r.recipient),h=domain(r.website);if(seen.has(e)||hosts.has(h))return false;seen.add(e);hosts.add(h);return true;

@@ -3,6 +3,7 @@ import {mkdir,readFile,writeFile,open,unlink,rename,appendFile} from "node:fs/pr
 import {homedir} from "node:os";
 import {join,resolve} from "node:path";
 import {prepare,select,payload,keyFor,norm,domain,day} from "./prospect-outreach-core.mjs";
+import {gmailSession,sendGmail,CALVREN_GMAIL,authorize} from "./prospect-gmail.mjs";
 const dir=resolve(process.env.CALVREN_OUTREACH_DIR||join(homedir(),".calvren-outreach"));
 const queuePath=join(dir,"queue.json"), journalPath=join(dir,"attempts.ndjson"),lockPath=join(dir,"run.lock");
 const args=process.argv.slice(2), mode=args[0]||"preview";
@@ -18,6 +19,7 @@ async function main(){
   const lock=await open(lockPath,"wx",0o600).catch(()=>{throw Error("Another run is active or a previous run stopped unexpectedly; review the ledger before clearing the lock.");});
   try{
     const q=await readQueue(),j=await readJournal(),now=new Date();
+    if(mode==="authorize-gmail"){await authorize(dir);return;}
     if(mode==="prepare"){
       if(!args[1])throw Error("Usage: prepare /path/to/candidates.json");
       const before=q.leads.length;prepare(JSON.parse(await readFile(args[1],"utf8")),q,now);await saveQueue(q);
@@ -33,10 +35,11 @@ async function main(){
     }
     if(!["preview","send"].includes(mode))throw Error("Unknown command.");
     const batch=select(q,j,now);
-    if(mode==="preview"){console.log("Eligible to send: "+batch.length+" (daily maximum 3). No mail sent.");for(const r of batch)console.log(r.company+" | "+r.score+"/100");return;}
+    if(mode==="preview"){console.log("Eligible to send: "+batch.length+" (daily maximum 5). No mail sent.");for(const r of batch)console.log(r.company+" | "+r.score+"/100");return;}
     if(process.env.CALVREN_OUTREACH_ENABLED!=="true")throw Error("Sending disabled. Set CALVREN_OUTREACH_ENABLED=true only after testing.");
-    const config={from:process.env.CALVREN_OUTREACH_FROM,replyTo:process.env.CALVREN_OUTREACH_REPLY_TO,mailingAddress:process.env.CALVREN_OUTREACH_MAILING_ADDRESS};
-    const apiKey=process.env.RESEND_API_KEY;if(!apiKey)throw Error("RESEND_API_KEY missing.");
+    const config={from:CALVREN_GMAIL,replyTo:CALVREN_GMAIL,mailingAddress:process.env.CALVREN_OUTREACH_MAILING_ADDRESS};
+    if(!batch.length){console.log("No approved eligible prospects.");return;}
+    const token=await gmailSession(dir);
     // Prevalidate the whole batch before any side effect.
     for(const r of batch)payload(r,config);
     let accepted=0;
@@ -46,12 +49,12 @@ async function main(){
       const f=await open(journalPath,"a",0o600);try{await f.writeFile(JSON.stringify(entry)+"\n");await f.sync();}finally{await f.close();}
       let status="uncertain",providerId=null;
       try{
-        const res=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+apiKey,"Content-Type":"application/json","Idempotency-Key":k},body:JSON.stringify(payload(r,config)),signal:AbortSignal.timeout(15000),redirect:"error"});
+        const res=await sendGmail(token,payload(r,config));
         if(res.ok){status="accepted";accepted++;try{providerId=(await res.json()).id||null;}catch{}}
         else status="rejected-http-"+res.status;
       }catch{}
       await appendFile(join(dir,"results.ndjson"),JSON.stringify({key:k,status,providerId,at:new Date().toISOString()})+"\n",{mode:0o600});
-      if(status!=="accepted"){console.error("Sending stopped after a provider failure or uncertain outcome; inspect private results and Resend before any manual retry.");break;}
+      if(status!=="accepted"){console.error("Sending stopped after a provider failure or uncertain outcome; inspect private results and Gmail Sent before any manual retry.");break;}
       await new Promise(r=>setTimeout(r,1000));
     }
     console.log("Provider accepted "+accepted+" email(s). Acceptance is not delivery confirmation.");
