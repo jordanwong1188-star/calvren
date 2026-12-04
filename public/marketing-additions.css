@@ -50,3 +50,13 @@
 .admin-trend-bar span{display:block;height:100%;background:#497252;border-radius:10px}
 @media(max-width:1000px){.trust-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:720px){.savings-grid{grid-template-columns:1fr}.savings-controls{grid-template-columns:1fr}.savings-controls .savings-field.is-wide{grid-column:auto}.trust-grid{grid-template-columns:1fr}.trust-card{padding:20px}.savings-controls,.savings-results{padding:20px}.demo-preset-grid{grid-template-columns:1fr}.admin-trend-row{grid-template-columns:75px 1fr 70px}.trust-section.section-space,.savings-section.section-space{padding-top:60px;padding-bottom:60px}}
+
+/* Customer ratings: homepage cards use the existing Calvren palette. */
+.customer-ratings{border-bottom:1px solid var(--line)}
+.customer-ratings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.customer-ratings .rating-card{padding:30px;min-height:150px}
+.customer-ratings .rating-stars{display:flex;flex-wrap:wrap;align-items:center;gap:12px;color:#946412;font-size:23px;letter-spacing:3px;line-height:1;margin-bottom:22px}
+.customer-ratings .rating-number{font-size:13px;font-weight:600;letter-spacing:0;color:var(--muted)}
+.customer-ratings .rating-card h3{font-size:20px;margin:0 0 6px}
+.customer-ratings .trust-footer{margin-top:25px}
+@media(max-width:720px){.customer-ratings-grid{grid-template-columns:1fr}.customer-ratings .rating-card{padding:24px;min-height:0}}
