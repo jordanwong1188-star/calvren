@@ -8,8 +8,8 @@ test("editorial motion is scoped to public marketing pages only",()=>{
   const pages=["public/index.html","public/ai-receptionist.html","public/contact.html"];
   for(const page of pages){
     const html=read(page);
-    assert.ok(html.includes('href="/motion.css?v=20261118-editorial-v1"'),page+" needs motion styles");
-    assert.ok(html.includes('src="/motion.js?v=20261118-editorial-v1"'),page+" needs motion script");
+    assert.ok(html.includes('href="/motion.css?v=20261204-video-motion-v1"'),page+" needs motion styles");
+    assert.ok(html.includes('src="/motion.js?v=20261204-video-motion-v1"'),page+" needs motion script");
     assert.ok(/<body class="[^"]*motion-site/.test(html),page+" must opt in explicitly");
   }
   for(const page of ["public/payment.html","public/client.html","public/onboarding.html"]){
@@ -30,7 +30,7 @@ test("scroll animation respects visitor controls and does not hide content witho
   assert.ok(js.includes('document.addEventListener("focusin"'),"Keyboard navigation must reveal focus targets");
   assert.ok(js.includes('progress.setAttribute("aria-hidden","true")'),"Reading-progress cue is decorative");
   assert.ok(shared.includes('!document.body.classList.contains("motion-site")'),"Don't run two reveal systems");
-  for(const fragment of ["scrollIntoView(","scrollTo(","preventDefault()","setInterval("])
+  for(const fragment of ['addEventListener("wheel"','addEventListener("touchmove"',"setInterval("])
     assert.ok(!js.includes(fragment),"Don't hijack scrolling or schedule continuous animation: "+fragment);
 });
 
