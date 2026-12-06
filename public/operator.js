@@ -1,4 +1,6 @@
 import { newDemoClient } from "/conversion/demo-config.mjs";
+import { validateClient } from "/conversion/validation.mjs";
+import { buildDirectory, nextStep, draftFromOnboarding } from "/operator-desk.mjs";
 
 const $ = id => document.getElementById(id);
 const titleCase = value => String(value || "").replaceAll("_", " ").replace(/^./, c => c.toUpperCase());
@@ -40,6 +42,7 @@ function disconnect(message = "Disconnected. Private data and the token were cle
   readiness = null;
   $("operator-token").value = "";
   $("operator-workspace").hidden = true;
+  resetDesk();
   $("operator-disconnect").hidden = true;
   $("operator-readiness").replaceChildren();
   $("operator-leads").replaceChildren();
@@ -49,6 +52,7 @@ function disconnect(message = "Disconnected. Private data and the token were cle
   $("operator-notifications").replaceChildren();
   $("operator-slots").replaceChildren();
   $("operator-client-config").value = "";
+  $("operator-key-controls").hidden=true;
   $("operator-client-editor-select").replaceChildren(element("option", "New business"));
   $("operator-client-filter").replaceChildren(element("option", "All businesses"));
   $("operator-intake-client").replaceChildren();
@@ -65,20 +69,20 @@ function disconnect(message = "Disconnected. Private data and the token were cle
   renderDetail();
   status("operator-auth-status", message);
 }
-async function request(path, {method = "GET", body} = {}) {
+async function request(path, {method = "GET", body, base = endpoint, disconnectOn403 = true} = {}) {
   if (!token) throw new Error("Connect with your operator token first.");
   const startEpoch = epoch;
   const controller = new AbortController();
   controllers.add(controller);
   try {
-    const response = await fetch(endpoint + path, {
-      method, signal:controller.signal, credentials:"omit", redirect:"error",
+    const response = await fetch(base + path, {
+      method, signal:controller.signal, credentials:"omit", redirect:"error", cache:"no-store",
       headers:{Authorization:`Bearer ${token}`, Accept:"application/json", ...(body ? {"Content-Type":"application/json"} : {})},
       ...(body ? {body:JSON.stringify(body)} : {})
     });
     const data = await response.json().catch(() => ({error:"The server returned an unreadable response."}));
     if (startEpoch !== epoch) throw new Error("The workspace connection changed.");
-    if (response.status === 401 || response.status === 403) {
+    if (response.status === 401 || (response.status === 403 && disconnectOn403)) {
       disconnect("Access was refused. Check the server token and reconnect.");
       throw new Error(data.error || "Operator access was refused.");
     }
@@ -143,8 +147,9 @@ function renderClientSelectors() {
 function setEditor(client = null) {
   editorClientId = client?.id || "";
   $("operator-client-editor-select").value = editorClientId;
-  const config = client || newDemoClient({id:`client-${crypto.randomUUID().slice(0,8)}`, business_name:"New demo business"});
+  const config = client || newDemoClient({id:`client-${crypto.randomUUID().slice(0,8)}`, business_name:"New demo business",active:false,booking_enabled:false,follow_up_enabled:false,max_follow_up_attempts:0});
   $("operator-client-config").value = JSON.stringify(config, null, 2);
+  fillGuide(config);
   $("operator-key-controls").hidden = !editorClientId;
   clearKey();
   status("operator-client-status", client ? `Editing ${client.business_name}. Existing leads keep their original demo/live mode.` :
@@ -154,7 +159,8 @@ function setEditor(client = null) {
 function renderLeads() {
   const clientFilter = $("operator-client-filter").value;
   const statusFilter = $("operator-status-filter").value;
-  const shown = leads.filter(bundle => (!clientFilter || bundle.lead.client_id === clientFilter) &&
+  const context=deskCurrent();
+  const shown = leads.filter(bundle => (!context || !!context.client && bundle.lead.client_id === context.client.id) && (!clientFilter || bundle.lead.client_id === clientFilter) &&
     (!statusFilter || bundle.lead.status === statusFilter));
   $("operator-lead-count").textContent = `(${shown.length})`;
   $("operator-leads").replaceChildren();
@@ -172,7 +178,9 @@ function renderLeads() {
       element("small", `${client?.business_name || lead.client_id} · ${titleCase(lead.status)} · ${lead.mode}`),
       element("p", lead.original_message.slice(0,180)));
     button.addEventListener("click", () => action("operator-leads-status", async () => {
+      const selection=deskSelection;
       const data = await request(`/leads/${encodeURIComponent(lead.id)}?client_id=${encodeURIComponent(lead.client_id)}`);
+      if(selection!==deskSelection)return;
       selected = data.bundle;
       $("operator-resume-confirm").checked = false;
       status("operator-action-status", "");
@@ -186,7 +194,7 @@ function renderLeads() {
 function renderDetail() {
   $("operator-detail-empty").hidden = Boolean(selected);
   $("operator-detail-content").hidden = !selected;
-  if (!selected) return;
+  if (!selected) { for(const id of ["operator-detail-name","operator-detail-contact","operator-detail-business","operator-detail-mode","operator-detail-status","operator-detail-qualified","operator-detail-automation","operator-detail-reason","operator-followup"]) $(id).textContent="";for(const id of ["operator-conversation","operator-answers","operator-appointments","operator-notifications","operator-slots"])$(id).replaceChildren();return; }
   const {lead, messages, appointments, notifications} = selected;
   const client = clients.find(item => item.id === lead.client_id);
   $("operator-detail-business").textContent = client?.business_name || lead.client_id;
@@ -242,7 +250,7 @@ function renderDetail() {
   }
 }
 function updateBundle(bundle) {
-  selected = bundle;
+  const context=deskCurrent();selected = !context||context.client?.id===bundle.lead.client_id?bundle:null;
   const index = leads.findIndex(item => item.lead.id === bundle.lead.id && item.lead.client_id === bundle.lead.client_id);
   if (index < 0) leads.unshift(bundle);
   else leads[index] = bundle;
@@ -253,6 +261,7 @@ async function loadStatus() {
   const data = await request("/status");
   readiness = data.readiness;
   renderReadiness();
+  renderDesk();
 }
 async function refresh() {
   const [clientData, leadData] = await Promise.all([request("/clients"), request("/leads")]);
@@ -260,10 +269,12 @@ async function refresh() {
   leads = leadData.leads;
   renderClientSelectors();
   if (selected) selected = leads.find(item => item.lead.id === selected.lead.id && item.lead.client_id === selected.lead.client_id) || null;
+  const context=deskCurrent();if(context){$("operator-client-filter").value=context.client?.id||"";$("operator-client-filter").disabled=true;if(selected&&selected.lead.client_id!==context.client?.id)selected=null;}
   renderLeads();
   renderDetail();
   if (!editorClientId && !$("operator-client-config").value) setEditor();
   status("operator-leads-status", "Client and lead records refreshed.");
+  renderDesk();
 }
 $("operator-auth").addEventListener("submit", async event => {
   event.preventDefault();
@@ -281,6 +292,8 @@ $("operator-auth").addEventListener("submit", async event => {
     if (startEpoch !== epoch) return;
     $("operator-workspace").hidden = false;
     $("operator-disconnect").hidden = false;
+    document.querySelector(".operator-auth").dataset.connected="true";
+    showDesk("directory");
     status("operator-auth-status", "Connected. Your token is held only in this page's memory.");
     setEditor();
     if (readiness.database) { await refresh(); await loadOnboardingQueue(); await loadVoiceConfigs(); }
@@ -297,21 +310,25 @@ $("operator-check").addEventListener("click", () => action("operator-setup", loa
 $("operator-refresh").addEventListener("click", () => action("operator-leads-status", refresh));
 $("operator-client-filter").addEventListener("change", renderLeads);
 $("operator-status-filter").addEventListener("change", renderLeads);
-$("operator-new-client").addEventListener("click", () => setEditor());
+$("operator-new-client").addEventListener("click", () => { if(!allowDeskChange())return;clearDeskSelection();setEditor(); });
 $("operator-client-editor-select").addEventListener("change", () => {
-  setEditor(clients.find(client => client.id === $("operator-client-editor-select").value) || null);
+  const id=$("operator-client-editor-select").value;if(!allowDeskChange()){ $("operator-client-editor-select").value=editorClientId;return; }const row=deskRows().find(r=>r.client?.id===id);if(row){chooseDesk(row.key,"config",true);}else{clearDeskSelection();setEditor();}
 });
 $("operator-client-form").addEventListener("submit", event => {
   event.preventDefault();
+  if(configSaving)return;configSaving=true;const saveEpoch=epoch;
   action("operator-client-status", async () => {
-    const config = JSON.parse($("operator-client-config").value);
+    if(guideDirty)throw Error("Apply or reload the guided fields before saving.");
+    const config = validateClient(JSON.parse($("operator-client-config").value));
+    if(config.mode==="live"&&config.active&&!confirm("Save an active LIVE configuration? Confirm the correct client, paid scope, tested integrations and approved launch."))return;
     if (editorClientId && config.id !== editorClientId) throw new Error("A saved client ID cannot be changed. Create a new client instead.");
     const data = await request(editorClientId ? `/clients/${encodeURIComponent(editorClientId)}` : "/clients",
       {method:editorClientId ? "PUT" : "POST",body:config});
     await refresh();
-    setEditor(data.client);
+    const current=deskCurrent();if(!current?.record||current.client?.id===data.client.id){const row=deskRows().find(r=>r.client?.id===data.client.id);if(row)deskSelection=row.key;}
+    setEditor(data.client);renderDesk();
     status("operator-client-status", "Business configuration saved.");
-  });
+  }).finally(()=>{if(saveEpoch===epoch)configSaving=false;});
 });
 $("operator-key-rotate").addEventListener("click", () => {
   if (keyRotationPending) return;
@@ -393,31 +410,30 @@ function onboardingField(title, value){
   return line;
 }
 async function operatorOnboardingRequest(path,options={}){
-  if(!token)throw new Error("Connect using the operator token first.");
-  const response=await fetch("/api/onboarding/admin"+path,{
-    method:options.method||"GET",headers:{
-      Authorization:"Bearer "+token,Accept:"application/json",
-      ...(options.body?{"Content-Type":"application/json"}:{})
-    },...(options.body?{body:JSON.stringify(options.body)}:{}),
-    credentials:"omit",cache:"no-store"
-  });
-  const result=await response.json().catch(()=>({error:"Unable to read server response."}));
-  if(!response.ok)throw new Error(result.error||"Unable to load onboarding requests.");
-  return result;
+  return request(path,{...options,base:"/api/onboarding/admin",disconnectOn403:false});
 }
 async function loadOnboardingQueue(){
   const container=$("operator-onboarding-requests");
   if(!container||!token)return;
+  const start=epoch;
   status("operator-onboarding-status","Loading onboarding requests…");
   try{
     const {records}=await operatorOnboardingRequest("");
+    if(start!==epoch)return;
+    onboardingRecords=Array.isArray(records)?records:[];onboardingLoaded=true;renderDesk();
+    renderOnboardingCards();
+    status("operator-onboarding-status",onboardingRecords.length+" onboarding request(s)."+(onboardingRecords.length===100?" Showing latest 100.":""));
+  }catch(error){if(start===epoch){onboardingLoaded=false;renderDesk();status("operator-onboarding-status",error.message,true);}}
+}
+function renderOnboardingCards(){
+    const container=$("operator-onboarding-requests");const context=deskCurrent();const records=context?onboardingRecords.filter(r=>r.auth_user_id===context.record?.auth_user_id):onboardingRecords;
     container.replaceChildren();
     if(!records.length){
       container.append(element("p","No onboarding forms yet. A submitted client questionnaire will appear here."));
     }
     for(const record of records){
       const form=record.form||{};
-      const details=element("details",undefined,"ob-operator-request");
+      const details=element("details",undefined,"ob-operator-request");details.open=!!context;
       const summary=element("summary");
       summary.append(element("strong",form.business_name||"New customer"),element("span",String(record.status).replaceAll("_"," ")));
       if(form.kickoff_requested)summary.append(element("span","· Kickoff requested"));
@@ -446,12 +462,15 @@ async function loadOnboardingQueue(){
       scope.placeholder="Describe the exact lead sources, qualifying questions, responses, booking rules, SMS/consent process, escalation contacts, permitted integrations, exclusions and launch requirements.";
       const scopeHelp=element("p","After your tests pass, select Awaiting approval to email this summary to the customer. Launch requires their separate sign-off.","fine-print");
       const approvalProof=element("p",record.scope_approved_at?"Customer approved on "+new Date(record.scope_approved_at).toLocaleString():"Awaiting client approval before launch.","fine-print");
-      const clientLabel=element("label","Assign existing live business ID (optional)");
-      const clientInput=element("input");clientInput.type="text";clientInput.maxLength=100;
-      clientInput.placeholder="e.g. northshore-plumbing-live";
+      const clientLabel=element("label","Link existing active live business (optional)");
+      const clientInput=element("select");clientInput.setAttribute("aria-label","Link existing active live business");clientInput.append(option("",record.linked_client_id?"Keep current link ("+record.linked_client_id+")":"No link change"));
+      for(const c of clients.filter(c=>c.mode==="live"&&c.active&&!onboardingRecords.some(r=>r.auth_user_id!==record.auth_user_id&&r.linked_client_id===c.id)))clientInput.append(option(c.id,c.business_name+" · "+c.id));
       const save=element("button","Save status","button");save.type="button";
       const response=element("p",undefined,"conversion-status");response.setAttribute("role","status");
       save.addEventListener("click",async()=>{
+        if(record.status==="draft"){response.textContent="Wait for the customer to submit onboarding.";return;}
+        if(clientInput.value&&!confirm("Link "+clientInput.options[clientInput.selectedIndex].textContent+" to "+(form.business_name||"this customer")+"? Verify ownership and paid scope."))return;
+        if(select.value==="live"&&!confirm("Mark the exact customer-approved workflow live? Confirm all actual integration tests and the correct linked client."))return;
         save.disabled=true;response.textContent="Saving…";
         try{
           const payload={status:select.value,owner_note:note.value.trim(),launch_scope:scope.value.trim()};
@@ -462,12 +481,10 @@ async function loadOnboardingQueue(){
         }catch(error){response.textContent=error.message}
         finally{save.disabled=false}
       });
-      controls.append(label,select,noteLabel,note,scopeLabel,scope,scopeHelp,approvalProof,clientLabel,clientInput,save,response);
+      controls.append(label,select,noteLabel,note,scopeLabel,scope,scopeHelp,approvalProof,clientLabel,clientInput,save,response);if(record.status==="draft")for(const node of controls.querySelectorAll("input,textarea,select,button"))node.disabled=true;
       details.append(sheet,controls);
       container.append(details);
     }
-    status("operator-onboarding-status",records.length+" onboarding request(s).");
-  }catch(error){status("operator-onboarding-status",error.message,true)}
 }
 $("operator-onboarding-refresh")?.addEventListener("click",loadOnboardingQueue);
 
@@ -475,32 +492,28 @@ $("operator-onboarding-refresh")?.addEventListener("click",loadOnboardingQueue);
 /** Private Retell receptionist management. This module stores no Retell provider keys,
  * does not buy numbers and cannot bypass paid onboarding or client approval. */
 async function voiceRequest(path,options={}){
-  if(!token)throw new Error("Connect with your private operator token first.");
-  const response=await fetch("/api/receptionist"+path,{
-    method:options.method||"GET",
-    headers:{Authorization:"Bearer "+token,Accept:"application/json",
-      ...(options.body?{"Content-Type":"application/json"}:{})},
-    ...(options.body?{body:JSON.stringify(options.body)}:{}),
-    credentials:"omit",cache:"no-store"
-  });
-  const result=await response.json().catch(()=>({error:"Unable to read receptionist response."}));
-  if(!response.ok)throw new Error(result.error||"Receptionist request failed.");
-  return result;
+  return request(path,{...options,base:"/api/receptionist",disconnectOn403:false});
 }
 function renderVoiceClients(){
   const select=$("operator-voice-client");if(!select)return;
-  const previous=select.value;
+  const context=deskCurrent();const previous=context?.client?.id||select.value;
   select.replaceChildren(option("","Select an active live client"));
-  for(const client of clients)if(client.mode==="live"&&client.active)
+  for(const client of clients)if(client.mode==="live"&&client.active&&(!context||context.client?.id===client.id))
     select.append(option(client.id,client.business_name+" ("+client.id+")"));
-  if(clients.some(c=>c.id===previous&&c.active&&c.mode==="live"))select.value=previous;
+  if([...select.options].some(o=>o.value===previous))select.value=previous;
 }
 async function loadVoiceConfigs(){
   if(!token||!$("operator-voice-list"))return;
-  renderVoiceClients();
+  const start=epoch;renderVoiceClients();
   try{
-    const response=await voiceRequest("/configs");
-    const list=$("operator-voice-list");list.replaceChildren();
+    const response=await voiceRequest("/configs");if(start!==epoch)return;
+    voiceConfigs=response.configs;voiceKnown=true;voiceSigning=!!response.retell_webhook_key_configured;renderDesk();renderVoiceCards();
+    status("operator-voice-status",voiceSigning?"Retell signing key detected (not validated). Configurations remain inactive until approved.":"Retell webhook signing key is not configured. Do not enable live calls.",!voiceSigning);
+  }catch(error){if(start===epoch){voiceKnown=false;voiceSigning=false;renderDesk();status("operator-voice-status",error?.message||"Voice setup is unavailable.",true);}}
+}
+function renderVoiceCards(){
+    const list=$("operator-voice-list");list.replaceChildren();const context=deskCurrent();const configs=context?voiceConfigs.filter(c=>c.client_id===context.client?.id):voiceConfigs;
+    const response={configs};
     if(!response.configs.length)list.append(element("p","No configured voice clients. This does not allocate a number."));
     for(const cfg of response.configs){
       const wrap=element("div",undefined,"ob-operator-request");
@@ -541,11 +554,6 @@ async function loadVoiceConfigs(){
       wrap.append(heading,meta,confirm,next,callbacks,callbackList);
       list.append(wrap);
     }
-    status("operator-voice-status",response.retell_webhook_key_configured?
-      "Retell signing key detected (not validated). Configurations remain inactive until approved.":"Retell webhook signing key is not configured. Do not enable live calls.",!response.retell_webhook_key_configured);
-  }catch(error){
-    status("operator-voice-status",error?.message||"Voice setup is unavailable.",true);
-  }
 }
 $("operator-voice-refresh")?.addEventListener("click",loadVoiceConfigs);
 $("operator-voice-form")?.addEventListener("submit",event=>{
@@ -562,4 +570,145 @@ $("operator-voice-form")?.addEventListener("submit",event=>{
     $("operator-voice-phone").value="";
     await loadVoiceConfigs();
   });
+});
+
+// Client desk — a shared, exact client selection across all operator views.
+let deskSelection="",deskView="directory",onboardingRecords=[],onboardingLoaded=false,voiceConfigs=[],voiceKnown=false,voiceSigning=false,guideDirty=false,editorBaseline="",configSaving=false,refreshingDesk=false,configDraftNote="";
+function deskRows(){return buildDirectory(onboardingRecords,clients);}
+function deskCurrent(){return deskRows().find(r=>r.key===deskSelection)||null;}
+function deskButton(label,fn,primary=false){const b=element("button",label,primary?"button":"button button-outline");b.type="button";b.addEventListener("click",fn);return b;}
+function showDesk(view){
+ deskView=view;
+ for(const panel of document.querySelectorAll("[data-desk-pane]"))panel.hidden=panel.dataset.deskPane!==view;
+ for(const button of document.querySelectorAll("[data-desk-view]"))button.setAttribute("aria-pressed",String(button.dataset.deskView===view));
+ if(view==="onboarding")renderOnboardingCards();
+ if(view==="voice"){renderVoiceClients();renderVoiceCards();}
+ if(view==="leads")renderLeads();
+}
+function resetDesk(){
+ deskSelection="";deskView="directory";onboardingRecords=[];onboardingLoaded=false;voiceConfigs=[];voiceKnown=false;voiceSigning=false;guideDirty=false;editorBaseline="";configSaving=false;refreshingDesk=false;configDraftNote="";
+ document.querySelector(".operator-auth").dataset.connected="false";
+ for(const id of ["desk-list","desk-stats","desk-checklist","desk-name","desk-meta","desk-status","operator-onboarding-requests","operator-onboarding-status","guide-status"])$(id).replaceChildren();
+ $("desk-context").hidden=true;$("desk-search").value="";$("desk-filter").value="all";
+ for(const n of $("desk-guide").querySelectorAll("input,textarea,select")){if(n.type==="checkbox")n.checked=false;else n.value="";}
+ $("operator-voice-agent").value="";$("operator-voice-phone").value="";$("operator-voice-client").replaceChildren(option("","Select an active live client"));
+ $("desk-config-notice").textContent="Select a client or create an inactive demo. Live activation is separate.";
+ $("desk-json").open=false;showDesk("directory");
+}
+function allowDeskChange(){
+ if(configSaving)return false;
+ if(guideDirty||$("operator-client-config").value!==editorBaseline)return confirm("Discard unsaved AI configuration changes? Save or apply them first if needed.");
+ return true;
+}
+function clearDeskSelection(){
+ deskSelection="";selected=null;clearKey();$("operator-client-filter").value="";$("operator-client-filter").disabled=false;$("operator-voice-agent").value="";$("operator-voice-phone").value="";
+ renderDetail();renderDesk();renderLeads();renderVoiceClients();
+}
+function chooseDesk(key,view,confirmed=false){
+ const row=deskRows().find(r=>r.key===key);if(!row)return;
+ if(deskSelection!==key){
+  if(!confirmed&&!allowDeskChange())return;
+  deskSelection=key;selected=null;clearKey();renderDetail();
+  $("operator-voice-agent").value="";$("operator-voice-phone").value="";
+  $("operator-client-filter").value=row.client?.id||"";$("operator-client-filter").disabled=true;
+  $("operator-status-filter").value="";
+  setEditor(row.client||null);
+ }
+ renderDesk();showDesk(view||nextStep(row)[0]);
+}
+function checklist(row){
+ const target=$("desk-checklist");target.replaceChildren();
+ if(!row){target.append(element("p","Select a business from Clients to view its setup steps."));return;}
+ const record=row.record,client=row.client;
+ const checks=[
+  [record&&record.status!=="draft","Onboarding","Review submitted services, hours, intake and escalation rules."],
+  [record?.billing_state==="eligible","Payment / scope","Verify the active subscription and agreed service scope."],
+  [!!client,"AI configuration",client?"Linked server configuration found. Review AI rules, hours and switches.":"No linked configuration. Prepare an inactive draft below."],
+  [!!record?.scope_approved_at,"Client approval","Customer must approve the exact tested launch scope."],
+  [record?.status==="live"&&client?.active===true&&client.mode==="live","Launch status","Check the actual providers, consent, routing and usage limits separately."]
+ ];
+ for(const [done,label,detail]of checks){const line=element("div",undefined,"desk-check"),marker=element("span",done?"✓":"○","desk-check-marker"),copy=element("div");copy.append(element("strong",label),element("small",detail));line.append(marker,copy);target.append(line);}
+ const actions=element("div",undefined,"admin-actions");
+ if(record&&record.status!=="draft"&&!client){
+  actions.append(deskButton("Prepare inactive demo",()=>stageFromRecord(record,"demo"),true));
+  if(record.billing_state==="eligible")actions.append(deskButton("Prepare inactive live draft",()=>stageFromRecord(record,"live")));
+ }else if(client)actions.append(deskButton("Open AI configuration",()=>showDesk("config"),true));
+ if(client?.active&&client.mode==="live")actions.append(deskButton("Receptionist setup",()=>showDesk("voice")));
+ if(client)actions.append(deskButton("View conversations",()=>showDesk("leads")));
+ target.append(actions);
+ if(record?.linked_client_id&&!client)target.append(element("p","A membership link exists, but the matching configuration was not returned. Verify the connection before creating another client.","fine-print"));
+}
+function renderDesk(){
+ if(!token)return;
+ const rows=deskRows(),row=deskCurrent(),stats=$("desk-stats");stats.replaceChildren();
+ for(const [label,value]of [["Businesses",rows.length],["Needs setup",rows.filter(x=>x.category==="setup").length],["Approval / launch",rows.filter(x=>x.category==="approval").length],["Live / configured",rows.filter(x=>x.category==="live").length]]){
+  const card=element("div",undefined,"desk-stat");card.append(element("strong",String(value)),element("small",label));stats.append(card);
+ }
+ const query=$("desk-search").value.trim().toLowerCase(),filter=$("desk-filter").value;
+ const list=$("desk-list");list.replaceChildren();
+ const shown=rows.filter(r=>(filter==="all"||r.category===filter)&&[r.name,r.client?.id,r.record?.linked_client_id,r.record?.form?.industry,r.client?.industry].filter(Boolean).join(" ").toLowerCase().includes(query));
+ for(const r of shown){
+  const line=element("article",undefined,"desk-client"),identity=element("div"),meta=element("div"),[view,label,detail]=nextStep(r);
+  identity.append(element("strong",r.name),element("small",r.record?.form?.industry||r.client?.industry||"Business"),element("small",r.client?.id||r.record?.linked_client_id||"Not linked to a configuration"));
+  meta.append(element("strong",titleCase(r.status)),element("small",detail),element("small",r.record?"Billing: "+(r.record.billing_state==="eligible"?"eligible":r.record.billing_state==="not_eligible"?"not eligible":"not verified"):"Configuration only — no matched onboarding"));
+  line.append(identity,meta,deskButton(label,()=>chooseDesk(r.key,view),true));list.append(line);
+ }
+ if(!shown.length)list.append(element("p",rows.length?"No businesses match these filters.":"No clients returned. Refresh or check database configuration.","fine-print"));
+ $("desk-context").hidden=!row;
+ $("desk-name").textContent=row?.name||"";
+ $("desk-meta").textContent=row?[titleCase(row.status),row.client?.id||"No linked configuration",row.record?.billing_state==="eligible"?"Billing eligible":null].filter(Boolean).join(" · "):"";
+ checklist(row);
+ status("desk-status",(onboardingLoaded?"Onboarding loaded.":"Onboarding unavailable or not loaded; account links may be incomplete.")+" "+(voiceKnown?"Retell configurations loaded.":"Retell status not verified.")+(onboardingRecords.length===100?" Latest 100 onboarding records shown.":""));
+}
+function stageFromRecord(record,mode){
+ if(!allowDeskChange())return;
+ if(record.linked_client_id){status("desk-status","This onboarding already has a linked configuration. Review it instead.",true);return;}
+ try{
+  const cfg=draftFromOnboarding(record,{mode,id:"client-"+crypto.randomUUID(),template:newDemoClient()});
+  setEditor();$("operator-client-config").value=JSON.stringify(cfg,null,2);fillGuide(cfg,false);
+  configDraftNote=mode==="live"?"Inactive live draft. Enter verified dedicated SMS number, notification email and actual business hours. No provider or live switch has been enabled.":"Inactive demo draft. Weekday 9–5 hours and any default appointment duration are sample data only. Booking and follow-ups are off.";
+  $("desk-config-notice").textContent=configDraftNote;
+  $("guide-hours-note").textContent=mode==="live"?"All days are initially closed. Use the submitted hours to enter the actual schedule.":"Sample Monday–Friday 9–5 hours; not verified customer hours.";
+  showDesk("config");$("guide-name").focus();
+ }catch(error){status("desk-status",error.message,true);}
+}
+const guideMap={"guide-name":"business_name","guide-industry":"industry","guide-timezone":"timezone","guide-tone":"ai_tone","guide-description":"description","guide-prompt":"system_prompt","guide-phone":"phone_number","guide-email":"email","guide-notify":"notification_email","guide-book-rules":"booking_rules"};
+function fillGuide(config,baseline=true){
+ for(const [id,key]of Object.entries(guideMap))$(id).value=config[key]||"";
+ $("guide-services").value=(config.services||[]).join("\n");$("guide-areas").value=(config.service_areas||[]).join("\n");$("guide-questions").value=(config.qualifying_questions||[]).map(q=>q.prompt).join("\n");
+ $("guide-calendar").value=config.calendar?.calendar_id||"";$("guide-duration").value=config.calendar?.duration_minutes??60;$("guide-buffer").value=config.calendar?.buffer_minutes??15;
+ const hours=$("guide-hours");hours.replaceChildren();
+ for(const [day,label]of ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"].entries()){
+  const row=element("div",undefined,"desk-hour"),name=element("label"),open=element("input"),start=element("input"),end=element("input"),value=config.business_hours?.[day];
+  open.type="checkbox";open.checked=!!value;open.id="guide-day-"+day;name.append(open,element("span",label+" open"));
+  for(const [node,kind]of [[start,"open"],[end,"close"]]){node.type="time";node.id="guide-"+kind+"-"+day;node.value=value?.[kind]||"";node.disabled=!open.checked;node.setAttribute("aria-label",label+" "+kind);}
+  open.addEventListener("change",()=>{start.disabled=end.disabled=!open.checked;});row.append(name,start,end);hours.append(row);
+ }
+ guideDirty=false;if(baseline){editorBaseline=$("operator-client-config").value;configDraftNote="";$("guide-hours-note").textContent="Confirm the schedule before using real availability.";$("desk-config-notice").textContent=config.mode==="live"?"Existing or drafted live configuration. Saving active settings requires deliberate confirmation.":"Demo configuration. No real delivery providers are used.";}
+ status("guide-status","Guided fields loaded from the current configuration.");
+}
+function applyGuide(){
+ const config=JSON.parse($("operator-client-config").value);
+ for(const [id,key]of Object.entries(guideMap))config[key]=$(id).value.trim();
+ const split=id=>$(id).value.split(/\n/).map(s=>s.trim()).filter(Boolean);
+ config.services=split("guide-services");config.service_areas=split("guide-areas");
+ const prompts=split("guide-questions"),old=config.qualifying_questions||[],used=new Set();
+ config.qualifying_questions=prompts.map(prompt=>{const q=old.find(q=>q.prompt===prompt&&!used.has(q.id));const id=q?.id||"q_"+crypto.randomUUID().replaceAll("-","");used.add(id);return {id,prompt,required:q?.required??true};});
+ config.business_hours={};
+ for(let day=0;day<7;day++)config.business_hours[day]=$("guide-day-"+day).checked?{open:$("guide-open-"+day).value,close:$("guide-close-"+day).value}:null;
+ config.calendar={...config.calendar,calendar_id:$("guide-calendar").value.trim(),duration_minutes:Number($("guide-duration").value),buffer_minutes:Number($("guide-buffer").value)};
+ const checked=validateClient(config);$("operator-client-config").value=JSON.stringify(checked,null,2);guideDirty=false;status("guide-status","Draft validated and updated. Click Save configuration to store it.");
+}
+$("desk-guide").addEventListener("input",()=>{guideDirty=true;status("guide-status","Unsaved guided changes. Apply to draft before saving.");});
+$("guide-apply").addEventListener("click",()=>{try{applyGuide();}catch(error){status("guide-status",error.message,true);}});
+$("guide-reload").addEventListener("click",()=>{if(guideDirty&&!confirm("Discard unapplied guided changes?"))return;try{fillGuide(JSON.parse($("operator-client-config").value),false);}catch(error){status("guide-status",error.message,true);}});
+$("operator-client-config").addEventListener("input",()=>{status("guide-status","Advanced JSON changed. Reload guided fields before editing them.");});
+for(const button of document.querySelectorAll("[data-desk-view]"))button.addEventListener("click",()=>{const view=button.dataset.deskView;if(view==="directory"){if(!allowDeskChange())return;clearDeskSelection();setEditor();}showDesk(view);});
+$("desk-back").addEventListener("click",()=>{if(!allowDeskChange())return;clearDeskSelection();setEditor();showDesk("directory");});
+$("desk-search").addEventListener("input",renderDesk);$("desk-filter").addEventListener("change",renderDesk);
+$("desk-refresh").addEventListener("click",async()=>{
+ if(!token||refreshingDesk)return;refreshingDesk=true;const start=epoch;status("desk-status","Refreshing client directory…");
+ try{await loadStatus();if(readiness?.database){await refresh();await loadOnboardingQueue();await loadVoiceConfigs();}renderDesk();}
+ catch(error){if(start===epoch)status("desk-status",error.message,true);}
+ finally{if(start===epoch)refreshingDesk=false;}
 });

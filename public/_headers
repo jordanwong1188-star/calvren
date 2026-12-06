@@ -74,3 +74,10 @@
   Cache-Control: no-cache, must-revalidate
 /motion-vendor/*
   Cache-Control: public, max-age=31536000, immutable
+
+/operator-desk.css
+  Cache-Control: no-cache, must-revalidate
+/operator-desk.mjs
+  Cache-Control: no-cache, must-revalidate
+/operator.js
+  Cache-Control: no-cache, must-revalidate
