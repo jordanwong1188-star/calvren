@@ -60,3 +60,20 @@
 .customer-ratings .rating-card h3{font-size:20px;margin:0 0 6px}
 .customer-ratings .trust-footer{margin-top:25px}
 @media(max-width:720px){.customer-ratings-grid{grid-template-columns:1fr}.customer-ratings .rating-card{padding:24px;min-height:0}}
+
+/* Named business feedback: ratings and illustrative context are visually distinct. */
+.customer-ratings .rating-card{display:flex;flex-direction:column;gap:18px;padding:clamp(20px,3vw,32px)}
+.customer-ratings .rating-identity{display:flex;align-items:center;gap:13px;min-width:0}
+.customer-ratings .rating-identity>div{min-width:0}
+.customer-ratings .rating-monogram{display:grid;place-items:center;flex:0 0 46px;height:46px;border:1px solid #c1d0bc;border-radius:50%;background:#e6eddf;color:#264c39;font-size:14px;font-weight:700;letter-spacing:.02em}
+.customer-ratings .rating-card h3{font-size:19px;margin:0 0 3px;overflow-wrap:anywhere}
+.customer-ratings .rating-company{font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.customer-ratings .rating-stars{margin:0;font-size:20px;letter-spacing:2px;gap:10px}
+.customer-ratings .rating-context{border-top:1px solid var(--line);padding-top:17px}
+.customer-ratings .rating-context-label{font-size:10px;line-height:1.4;letter-spacing:.09em;text-transform:uppercase;font-weight:700;color:#58734e;margin-bottom:7px}
+.customer-ratings .rating-context h4{font-family:var(--sans);font-size:16px;line-height:1.4;margin:0 0 8px;letter-spacing:-.2px}
+.customer-ratings .rating-context>p:last-child{font-size:14px;line-height:1.7;max-width:60ch}
+.customer-ratings .rating-disclosure{font-size:11px;line-height:1.65;color:var(--muted);margin:14px 0 0;max-width:90ch}
+html[data-cv-theme="dark"] .customer-ratings .rating-stars{color:#f1c879}
+html[data-cv-theme="dark"] .customer-ratings .rating-context-label{color:#c6d9b7}
+@media(max-width:390px){.customer-ratings .rating-monogram{flex-basis:40px;height:40px}.customer-ratings .rating-card{gap:15px}.customer-ratings .rating-context>p:last-child{font-size:13px}}
