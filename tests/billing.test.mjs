@@ -27,7 +27,7 @@ const env=name=>({
   SUPABASE_URL:"https://fixture.supabase.co",
   SUPABASE_SECRET_KEY:"sb_secret_example",CALVREN_PUBLIC_URL:"https://calvren.pages.dev"
 }[name]);
-function fixture({member=null,clientId=null,subscriptionPrice=priceId}={}){
+function fixture({member=null,clientId=null,subscriptionPrice=priceId,subscriptionStatus="active",emptyItems=false}={}){
   const calls=[],saved=[];
   const fetch=async (url,init={})=>{
     calls.push({url,init});
@@ -60,8 +60,8 @@ function fixture({member=null,clientId=null,subscriptionPrice=priceId}={}){
     if(url.endsWith("/v1/prices/price_1UbeD6Q9mewkKyl5iEgpMMQm"))return Response.json({id:"price_1UbeD6Q9mewkKyl5iEgpMMQm",active:true,unit_amount:49900,currency:"cad",recurring:{interval:"month",interval_count:1}});
     if(url.endsWith("/v1/prices/price_1UbeD7Q9mewkKyl5szjSTpZ6"))return Response.json({id:"price_1UbeD7Q9mewkKyl5szjSTpZ6",active:true,unit_amount:77500,currency:"cad",recurring:{interval:"month",interval_count:1}});
     if(url.endsWith("/v1/subscriptions/"+subId))return Response.json({
-      id:subId,customer:customerId,status:"active",metadata:{auth_user_id:userId},
-      items:{data:[{price:{id:subscriptionPrice},current_period_end:1890000000}]}
+      id:subId,customer:customerId,status:subscriptionStatus,metadata:{auth_user_id:userId},
+      items:{data:emptyItems?[]:[{price:{id:subscriptionPrice},current_period_end:1890000000}]}
     });
     if(url.includes("/v1/promotion_codes?"))return Response.json({data:[{id:"promo_1UQX7IQ9mewkKyl5lR0GMbi4",active:true,code:"CALVREN15",promotion:{coupon:"tlQfQM4u"}}]});
     if(url.endsWith("/v1/checkout/sessions"))return Response.json({url:"https://checkout.stripe.com/c/pay/cs_test_fixture"});
@@ -472,4 +472,17 @@ test("risk webhook resolves invoice payments and records a review without changi
   const response=await handleBilling(f.req("webhook","POST",false,{headers:{"Stripe-Signature":signed.header},body:signed.raw}),f.deps);
   assert.equal(response.status,200);assert.equal((await response.json()).review_required,true);
   assert.equal(f.saved.length,0,"Partial refunds must not automatically cancel a customer's plan");
+});
+
+test("terminal webhook revokes membership even if subscription items disappeared",async()=>{
+ const f=fixture({subscriptionStatus:"canceled",emptyItems:true,member:{auth_user_id:userId,stripe_subscription_id:subId,stripe_price_id:priceId,subscription_status:"active",current_period_end:"2030-01-01T00:00:00Z"}});
+ const event=signedPayload({id:"evt_terminal",livemode:false,type:"customer.subscription.deleted",data:{object:{id:subId,metadata:{auth_user_id:userId}}}});
+ const result=await handleBilling(f.req("webhook","POST",false,{headers:{"Stripe-Signature":event.header},body:event.raw}),f.deps);
+ assert.equal(result.status,200);assert.equal(f.saved[0].subscription_status,"canceled");assert.equal(f.saved[0].stripe_price_id,priceId);
+});
+test("delayed cancellation of replaced subscription cannot revoke replacement",async()=>{
+ const f=fixture({subscriptionStatus:"canceled",member:{auth_user_id:userId,stripe_subscription_id:"sub_replacement",stripe_price_id:priceId,subscription_status:"active",current_period_end:"2030-01-01T00:00:00Z"}});
+ const event=signedPayload({id:"evt_old",livemode:false,type:"customer.subscription.deleted",data:{object:{id:subId,metadata:{auth_user_id:userId}}}});
+ const result=await handleBilling(f.req("webhook","POST",false,{headers:{"Stripe-Signature":event.header},body:event.raw}),f.deps);
+ assert.equal(result.status,200);assert.equal(f.saved.length,0);
 });

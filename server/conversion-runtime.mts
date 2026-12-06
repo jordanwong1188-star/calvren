@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { liveConversionEntitled } from "./automation-hub.mjs";
 import { ConversionError, type ClientConfig, type Lead, type EngineDependencies } from "../src/conversion/contracts.mjs";
 import { ConversionEngine } from "../src/conversion/engine.mjs";
 import { createDemoServices } from "../src/conversion/mock-services.mjs";
@@ -33,25 +34,30 @@ export function createConversionDependencies(options: RuntimeOptions): Conversio
   };
   const demo = createDemoServices();
   let live: ReturnType<typeof createLiveProviders> | undefined;
-  const services = (client: ClientConfig, lead: Lead) => {
+  const assertEntitled = async (client: ClientConfig) => {
+    if(client.mode==="demo")return;
+    if(!await liveConversionEntitled(env,client.id))throw new ConversionError("SUBSCRIPTION_INACTIVE","Live automation requires an eligible subscription and approved onboarding.",403);
+  };
+  const services = async (client: ClientConfig, lead: Lead) => {
     if (client.mode !== lead.mode) throw new ConversionError("MODE_MISMATCH", "The lead and client modes do not match. Human review is required.", 409);
     if (client.mode === "demo") return demo;
     if (mode !== "live" || !production || !repository) throw new ConversionError("LIVE_DISABLED", "Live automation requires a published production deploy, Supabase and CALVREN_AUTOMATION_MODE=live.", 503);
+    await assertEntitled(client);
     live ||= createLiveProviders({ env });
     return live;
   };
   const engine = (): ConversionEngine => {
     if (!repository) throw new ConversionError("DATABASE_NOT_CONFIGURED", "Connect Supabase to use server automation. The browser demo is available without credentials.", 503);
     const providers: Pick<EngineDependencies, "ai" | "messaging" | "calendar" | "notifications"> = {
-      ai: { analyze: input => services(input.client, input.bundle.lead).ai.analyze(input) },
-      messaging: { send: input => services(input.client, input.lead).messaging.send(input) },
+      ai: { analyze: async input => (await services(input.client, input.bundle.lead)).ai.analyze(input) },
+      messaging: { send: async input => (await services(input.client, input.lead)).messaging.send(input) },
       calendar: {
-        available: input => services(input.client, input.lead).calendar.available(input),
-        book: input => services(input.client, input.lead).calendar.book(input),
+        available: async input => (await services(input.client, input.lead)).calendar.available(input),
+        book: async input => (await services(input.client, input.lead)).calendar.book(input),
       },
-      notifications: { send: input => services(input.client, input.lead).notifications.send(input) },
+      notifications: { send: async input => (await services(input.client, input.lead)).notifications.send(input) },
     };
-    return new ConversionEngine({ repository, ...providers, uuid: randomUUID });
+    return new ConversionEngine({ repository, ...providers, assertEntitled, uuid: randomUUID });
   };
   return {
     env, repository, engine, readiness, ip: options.ip,

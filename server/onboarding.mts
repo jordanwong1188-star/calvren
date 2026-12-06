@@ -119,7 +119,11 @@ export async function handleOnboarding(request:Request,env:Environment):Promise<
       if(!operator(request,env))return json({error:"Owner access required."},401);
       if(path==="/api/onboarding/admin"&&request.method==="GET"){
         const records=await database(env,"calvren_onboarding?select=auth_user_id,form,status,current_step,owner_note,submitted_at,updated_at,launch_scope,scope_approved_at&order=updated_at.desc&limit=100");
-        return json({records});
+        // Owner-only exact membership linkage. Never match by business name. A failed lookup is unknown, not unpaid.
+        const ids=records.map((r:Row)=>r.auth_user_id).filter(isUuid);
+        let memberships:Row[]|null=null;
+        try{memberships=ids.length?await database(env,"calvren_billing_memberships?"+new URLSearchParams({auth_user_id:"in.("+ids.join(",")+")",select:"auth_user_id,subscription_status,current_period_end,client_id"})):[];}catch{ /* keep onboarding available during billing read failures */ }
+        return json({records:records.map((r:Row)=>{const m=memberships?.find(m=>m.auth_user_id===r.auth_user_id);const draftKey=createHash("sha256").update("calvren-setup-draft-v1:"+r.auth_user_id).digest("hex").slice(0,24);return {...r,draft_ids:{demo:"setup-"+draftKey+"-demo",live:"setup-"+draftKey+"-live"},linked_client_id:m?.client_id||null,billing_state:memberships===null?"unknown":m&&["active","trialing"].includes(m.subscription_status)&&(!m.current_period_end||Date.parse(m.current_period_end)>Date.now())?"eligible":"not_eligible"};}),limit:100});
       }
       const match=/^\/api\/onboarding\/admin\/([0-9a-f-]{36})$/.exec(path);
       if(!match||request.method!=="PATCH"||!isUuid(match[1]))return json({error:"Not found."},404);

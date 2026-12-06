@@ -36,7 +36,7 @@ jobs:
               const asset=await fetch(process.env.SITE+"/usability.js?v="+marker,{cache:"no-store",signal:AbortSignal.timeout(12000)});
               assert.equal(asset.status,200);
               assert.equal(await asset.text(),expected);
-              const studio=await fetch(process.env.SITE+"/studio.js?v=20261206-studio-v1",{cache:"no-store",signal:AbortSignal.timeout(12000)});
+              const studio=await fetch(process.env.SITE+"/studio.js?v=20261206-studio-v2",{cache:"no-store",signal:AbortSignal.timeout(12000)});
               assert.equal(studio.status,200);assert.equal(await studio.text(),await readFile("public/studio.js","utf8"));
               for(const path of ["gsap-3.13.0.min.js","lenis-1.3.26.min.js"]){const vendor=await fetch(process.env.SITE+"/motion-vendor/"+path);assert.equal(vendor.status,200);assert.ok((await vendor.text()).length>1000);}
               console.log("Verified live release on "+process.env.SITE);process.exit(0);

@@ -252,6 +252,7 @@ export async function checkConversionOperator(page, url = baseUrl) {
   assert.equal(await page.locator("#operator-workspace").isVisible(), false);
   await page.locator("#operator-token").fill(fakeToken);
   await page.locator("#operator-auth button[type=submit]").click();
+  await page.locator('[data-desk-view="leads"]').click();
   await page.locator(".operator-lead-button").waitFor();
   assert.equal(await page.locator("#operator-token").inputValue(), "");
   assert.equal(await page.evaluate(token => [...Object.values(localStorage),...Object.values(sessionStorage)].some(value => value.includes(token)), fakeToken), false);
@@ -271,7 +272,9 @@ export async function checkConversionOperator(page, url = baseUrl) {
   await page.locator("#operator-reply button").click();
   await page.waitForFunction(() => document.getElementById("operator-action-status").textContent.includes("Demo reply saved"));
   assert.match(await page.locator("#operator-conversation").innerText(), /No, it can wait/);
+  await page.locator('[data-desk-view="config"]').click();
   await page.locator("#operator-client-editor-select").selectOption(client.id);
+  await page.locator("#desk-json").evaluate(node=>node.open=true);
   const config = JSON.parse(await page.locator("#operator-client-config").inputValue());
   config.business_name = "ABC Plumbing Fixture Updated";
   await page.locator("#operator-client-config").fill(JSON.stringify(config));

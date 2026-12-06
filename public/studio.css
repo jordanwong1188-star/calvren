@@ -39,3 +39,15 @@ html.lenis.lenis-smooth:has(body.motion-site){scroll-behavior:auto!important}
 @media(max-width:390px){.studio-stage{padding:15px}.studio-stage-top{font-size:9px}.studio-tabs button{font-size:11px}.studio-message{width:96%;padding:12px}}
 @media(prefers-reduced-motion:reduce){.studio-tabs button{transition:none}}
 @media print{.studio-tabs,.studio-stage::before,.hero-film::before{display:none!important}.studio-stage{box-shadow:none}.studio-showcase{display:block}}
+
+/* Compact controls and intrinsic sizing on small phones. */
+@media(max-width:360px){
+ body.motion-site .header:has(.cv-mobile-tools:not(:empty)),.header:has(.cv-mobile-tools:not(:empty)){gap:4px!important;padding-inline:10px!important}
+ .header:has(.cv-mobile-tools:not(:empty)) .brand{font-size:20px!important;gap:3px!important;flex-shrink:0;white-space:nowrap}
+ .header:has(.cv-mobile-tools:not(:empty)) .brand svg{width:17px!important;height:17px!important}
+ .header:has(.cv-mobile-tools:not(:empty)) .menu-toggle{gap:5px!important;padding-inline:7px!important;min-width:44px;min-height:44px}
+ .header:has(.cv-mobile-tools:not(:empty)) .menu-bars{width:12px}
+ .cv-mobile-tools .cv-nav-tools{gap:3px}
+ .cv-mobile-tools .cv-control{font-size:10px;padding:5px;min-height:44px}
+}
+@media(max-width:390px){body.motion-site .hero-film::before{inset:0 0 8px}.studio-stage-top{flex-wrap:wrap}.studio-tabs button{min-width:0;overflow-wrap:anywhere}.studio-outcome>div{min-width:0;overflow-wrap:anywhere}}

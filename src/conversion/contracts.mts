@@ -101,6 +101,7 @@ export interface EngineDependencies {
   repository: Repository; ai: AIService; messaging: MessagingService;
   calendar: CalendarService; notifications: NotificationService;
   now?: () => Date; uuid?: () => string;
+  assertEntitled?: (client: ClientConfig) => Promise<void>;
 }
 export interface IntakeInput {
   client_id: string; name: string; phone?: string; email?: string; message: string;

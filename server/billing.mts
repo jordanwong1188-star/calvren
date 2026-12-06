@@ -252,16 +252,26 @@ async function webhook(request:Request,deps:BillingDependencies){
   const owners=await queryDb(deps,"calvren_billing_memberships?"+new URLSearchParams({stripe_subscription_id:"eq."+subId,select:"auth_user_id",limit:"1"}));
   userId=owners[0]?.auth_user_id||userId||current.metadata?.auth_user_id;
   if(!userId||!uuid.test(userId))return json({ok:true,ignored:true});
+  // A delayed event from a replaced subscription must never overwrite the current membership.
+  const previous=await membership(deps,userId);
+  if(previous?.stripe_subscription_id&&previous.stripe_subscription_id!==subId){
+    const checkout=["checkout.session.completed","checkout.session.async_payment_succeeded"].includes(event.type);
+    if(!checkout||!["active","trialing"].includes(current.status)||paid(previous))
+      return json({ok:true,ignored:true,reason:"different_subscription"});
+  }
   const items=Array.isArray(current?.items?.data)?current.items.data:[];
   const matched=items.find((item:ObjectRow)=>planForPrice(deps.env,item?.price?.id)!==null);
   const allowedPrice=matched?.price?.id;
-  if(!matched||!allowedPrice)return json({ok:true,ignored:true});
+  // Cancellations still revoke the existing membership even when Stripe removed its items.
+  const terminal=["canceled","unpaid","past_due","paused","incomplete_expired","incomplete"].includes(current.status);
+  const effectivePrice=allowedPrice||(terminal&&previous?.stripe_subscription_id===subId?previous.stripe_price_id:null);
+  if(!stripeId(effectivePrice,"price"))return json({ok:true,ignored:true});
   if(current.metadata?.auth_user_id&&current.metadata.auth_user_id!==userId)return json({error:"Subscription owner mismatch."},409);
   if(!stripeId(current.customer,"cus")||!stripeId(current.id,"sub"))return json({error:"Invalid subscription."},400);
-  const expire=items.find((item:ObjectRow)=>item.price?.id===allowedPrice)?.current_period_end||current.current_period_end||null;
+  const expire=items.find((item:ObjectRow)=>item.price?.id===effectivePrice)?.current_period_end||current.current_period_end||null;
   const rows=await queryDb(deps,"calvren_billing_memberships?on_conflict=auth_user_id","POST",{
     auth_user_id:userId,stripe_customer_id:current.customer,stripe_subscription_id:current.id,
-    stripe_price_id:allowedPrice,subscription_status:current.status,
+    stripe_price_id:effectivePrice,subscription_status:current.status,
     current_period_end:Number.isInteger(expire)?new Date(expire*1000).toISOString():null,
     updated_at:new Date().toISOString()
   });
