@@ -67,3 +67,10 @@
   Cache-Control: no-cache, must-revalidate
 /usability.css
   Cache-Control: no-cache, must-revalidate
+
+/studio.js
+  Cache-Control: no-cache, must-revalidate
+/studio.css
+  Cache-Control: no-cache, must-revalidate
+/motion-vendor/*
+  Cache-Control: public, max-age=31536000, immutable

@@ -7,3 +7,5 @@ node_modules/
 public/conversion/
 artifacts/
 supabase/functions/calvren/generated/
+
+public/motion-vendor/
