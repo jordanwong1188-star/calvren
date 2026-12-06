@@ -106,7 +106,7 @@ document.querySelectorAll("[data-lead-form]").forEach(form=>{
     }catch(problem){
       error.textContent=problem?.message&&/^(Check |Please |Too many|We couldn|Neither |Use |Choose )/.test(problem.message)?
         problem.message:"We couldn't submit this right now. Please try again, or email calvrenautomation@gmail.com.";
-      error.hidden=false;button.disabled=false;button.removeAttribute("aria-busy");button.innerHTML=original;
+      error.hidden=false;error.tabIndex=-1;error.focus();button.disabled=false;button.removeAttribute("aria-busy");button.innerHTML=original;
     }
   });
 });

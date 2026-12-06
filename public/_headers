@@ -62,3 +62,8 @@
   Cache-Control: no-store
 /client.html
   Cache-Control: no-store
+
+/usability.js
+  Cache-Control: no-cache, must-revalidate
+/usability.css
+  Cache-Control: no-cache, must-revalidate
