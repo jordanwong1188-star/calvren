@@ -390,6 +390,23 @@ export async function unsubscribeReview(request:Request,env:Env,fetcher?:typeof 
     return json({ok:true,message:"You will not receive more Calvren review-request emails for this business."});
   }catch{return json({error:"Unable to save opt-out request."},503);}
 }
+// A fresh check before every live provider call, not just a UI check or a scheduler snapshot.
+export async function liveConversionEntitled(env:Env,clientId:string,fetcher?:typeof fetch):Promise<boolean>{
+  if(!safeId.test(clientId)||! /^(sk|rk)_live_/.test(env("STRIPE_SECRET_KEY")||""))return false;
+  const members=await query(env,qp("calvren_billing_memberships",{
+    client_id:"eq."+clientId,select:"auth_user_id,client_id,stripe_price_id,subscription_status,current_period_end",limit:"2"
+  }),{fetcher});
+  if(members.length!==1)return false;
+  const m=members[0];
+  return !!memberPlan(env,m)&&await onboarded(env,m.auth_user_id,fetcher)&&await clientLive(env,clientId,fetcher);
+}
+async function stillEntitled(env:Env,member:Member,plan:Plan,fetcher?:typeof fetch):Promise<boolean>{
+  const rows=await query(env,qp("calvren_billing_memberships",{
+    client_id:"eq."+member.client_id,select:"auth_user_id,client_id,stripe_price_id,subscription_status,current_period_end",limit:"2"
+  }),{fetcher});
+  return rows.length===1&&rows[0].auth_user_id===member.auth_user_id&&memberPlan(env,rows[0])===plan&&
+    approved(plan)&&await onboarded(env,member.auth_user_id,fetcher)&&await clientLive(env,member.client_id,fetcher);
+}
 export async function entitledGrowthClients(env:Env,fetcher?:typeof fetch):Promise<Set<string>>{
   const allowed=new Set<string>();
   const members=await query(env,qp("calvren_billing_memberships",{
@@ -433,6 +450,7 @@ export async function processAutomationCron(env:Env,fetcher?:typeof fetch):Promi
                 "\nBooked appointments: "+stats.bookings+
                 "\n\nSee your secure dashboard: https://calvren.ca/client.html"+
                 "\n\nThis is a subscription service report. Contact Calvren if the totals need review.";
+              if(!await stillEntitled(env,m,plan,fetcher)){await closeDelivery(env,delivery.id,"failed","","subscription_ineligible",fetcher);totals.skipped++;continue;}
               const sent=await sendMail(env,recipient,"Calvren monthly performance — "+lastMonth,msg,
                 "calvren-monthly-"+m.client_id+"-"+lastMonth,fetcher);
               await closeDelivery(env,delivery.id,sent.ok?"sent":"failed",sent.id,sent.reason,fetcher);
@@ -466,7 +484,8 @@ export async function processAutomationCron(env:Env,fetcher?:typeof fetch):Promi
             const note="Thank you for choosing our business. If you would like to share an honest review of your experience, you can do so here:\n"+
               cfg.review_url+"\n\nNo review is required, and positive and negative feedback are equally welcome."+
               "\n\nTo stop future review requests: https://calvren.ca/unsubscribe-review.html?token="+encodeURIComponent(link);
-            const sent=await sendMail(env,lead.email,"A quick request for your feedback",note,
+            if(!await stillEntitled(env,m,plan,fetcher)){await closeDelivery(env,delivery.id,"failed","","subscription_ineligible",fetcher);totals.skipped++;continue;}
+              const sent=await sendMail(env,lead.email,"A quick request for your feedback",note,
               "calvren-review-"+m.client_id+"-"+completion.appointment_id,fetcher);
             await closeDelivery(env,delivery.id,sent.ok?"sent":"failed",sent.id,sent.reason,fetcher);
             sent.ok?totals.review++:totals.failed++;
@@ -492,6 +511,7 @@ export async function processAutomationCron(env:Env,fetcher?:typeof fetch):Promi
             if(!delivery)continue;
             outboundCount++;
             try{
+              if(!await stillEntitled(env,m,plan,fetcher)){await closeDelivery(env,delivery.id,"failed","","subscription_ineligible",fetcher);totals.skipped++;continue;}
               const sent=await sendWebhook(env,receiver.integration_url,{
                 event:status==="booked"?"appointment.booked":"lead.handoff_required",
                 client_id:m.client_id,lead_id:row.id,status,occurred_at:row.data.updated_at,
@@ -520,7 +540,8 @@ export async function processAutomationCron(env:Env,fetcher?:typeof fetch):Promi
           if(!delivery)continue;
           outboundCount++;
           try{
-            const sent=await sendMail(env,destination,"Calvren: human handoff needed",
+            if(!await stillEntitled(env,m,plan,fetcher)){await closeDelivery(env,delivery.id,"failed","","subscription_ineligible",fetcher);totals.skipped++;continue;}
+              const sent=await sendMail(env,destination,"Calvren: human handoff needed",
               "A lead requires your attention. Open your secure Pro inbox to review it: https://calvren.ca/client.html",
               "calvren-handoff-"+m.client_id+"-"+row.id,fetcher);
             await closeDelivery(env,delivery.id,sent.ok?"sent":"failed",sent.id,sent.reason,fetcher);

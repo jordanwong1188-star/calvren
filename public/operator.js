@@ -320,13 +320,14 @@ $("operator-client-form").addEventListener("submit", event => {
   action("operator-client-status", async () => {
     if(guideDirty)throw Error("Apply or reload the guided fields before saving.");
     const config = validateClient(JSON.parse($("operator-client-config").value));
+    const context=deskCurrent();if(context?.record?.linked_client_id&&context.record.linked_client_id!==config.id)throw Error("The selected account link does not match this configuration. Reopen the selected client.");
     if(config.mode==="live"&&config.active&&!confirm("Save an active LIVE configuration? Confirm the correct client, paid scope, tested integrations and approved launch."))return;
     if (editorClientId && config.id !== editorClientId) throw new Error("A saved client ID cannot be changed. Create a new client instead.");
     const data = await request(editorClientId ? `/clients/${encodeURIComponent(editorClientId)}` : "/clients",
       {method:editorClientId ? "PUT" : "POST",body:config});
     await refresh();
     const current=deskCurrent();if(!current?.record||current.client?.id===data.client.id){const row=deskRows().find(r=>r.client?.id===data.client.id);if(row)deskSelection=row.key;}
-    setEditor(data.client);renderDesk();
+    setEditor(data.client);renderDesk();if(current?.record&&!current.client)$("desk-config-notice").textContent="Saved configuration "+data.client.id+" (not linked). Complete testing and approval before linking the live configuration.";
     status("operator-client-status", "Business configuration saved.");
   }).finally(()=>{if(saveEpoch===epoch)configSaving=false;});
 });
@@ -573,7 +574,7 @@ $("operator-voice-form")?.addEventListener("submit",event=>{
 });
 
 // Client desk — a shared, exact client selection across all operator views.
-let deskSelection="",deskView="directory",onboardingRecords=[],onboardingLoaded=false,voiceConfigs=[],voiceKnown=false,voiceSigning=false,guideDirty=false,editorBaseline="",configSaving=false,refreshingDesk=false,configDraftNote="";
+let deskSelection="",deskView="directory",onboardingRecords=[],onboardingLoaded=false,voiceConfigs=[],voiceKnown=false,voiceSigning=false,guideDirty=false,editorBaseline="",configSaving=false,refreshingDesk=false,configDraftNote="",guideSource="";
 function deskRows(){return buildDirectory(onboardingRecords,clients);}
 function deskCurrent(){return deskRows().find(r=>r.key===deskSelection)||null;}
 function deskButton(label,fn,primary=false){const b=element("button",label,primary?"button":"button button-outline");b.type="button";b.addEventListener("click",fn);return b;}
@@ -586,7 +587,7 @@ function showDesk(view){
  if(view==="leads")renderLeads();
 }
 function resetDesk(){
- deskSelection="";deskView="directory";onboardingRecords=[];onboardingLoaded=false;voiceConfigs=[];voiceKnown=false;voiceSigning=false;guideDirty=false;editorBaseline="";configSaving=false;refreshingDesk=false;configDraftNote="";
+ deskSelection="";deskView="directory";onboardingRecords=[];onboardingLoaded=false;voiceConfigs=[];voiceKnown=false;voiceSigning=false;guideDirty=false;editorBaseline="";configSaving=false;refreshingDesk=false;configDraftNote="";guideSource="";
  document.querySelector(".operator-auth").dataset.connected="false";
  for(const id of ["desk-list","desk-stats","desk-checklist","desk-name","desk-meta","desk-status","operator-onboarding-requests","operator-onboarding-status","guide-status"])$(id).replaceChildren();
  $("desk-context").hidden=true;$("desk-search").value="";$("desk-filter").value="all";
@@ -630,8 +631,14 @@ function checklist(row){
  for(const [done,label,detail]of checks){const line=element("div",undefined,"desk-check"),marker=element("span",done?"✓":"○","desk-check-marker"),copy=element("div");copy.append(element("strong",label),element("small",detail));line.append(marker,copy);target.append(line);}
  const actions=element("div",undefined,"admin-actions");
  if(record&&record.status!=="draft"&&!client){
-  actions.append(deskButton("Prepare inactive demo",()=>stageFromRecord(record,"demo"),true));
-  if(record.billing_state==="eligible")actions.append(deskButton("Prepare inactive live draft",()=>stageFromRecord(record,"live")));
+  for(const mode of ["demo","live"]){
+   if(mode==="live"&&record.billing_state!=="eligible")continue;
+   const existing=clients.find(c=>c.id===record.draft_ids?.[mode]&&c.mode===mode);
+   const otherLink=existing&&onboardingRecords.some(r=>r.auth_user_id!==record.auth_user_id&&r.linked_client_id===existing.id);
+   if(otherLink)continue;
+   const existingRow=existing&&deskRows().find(r=>r.client?.id===existing.id);
+   actions.append(existingRow?deskButton("Continue prepared "+mode+" configuration",()=>chooseDesk(existingRow.key,"config"),mode==="live"):deskButton(mode==="demo"?"Prepare inactive demo":"Prepare inactive live draft",()=>stageFromRecord(record,mode),mode==="live"));
+  }
  }else if(client)actions.append(deskButton("Open AI configuration",()=>showDesk("config"),true));
  if(client?.active&&client.mode==="live")actions.append(deskButton("Receptionist setup",()=>showDesk("voice")));
  if(client)actions.append(deskButton("View conversations",()=>showDesk("leads")));
@@ -664,10 +671,11 @@ function stageFromRecord(record,mode){
  if(!allowDeskChange())return;
  if(record.linked_client_id){status("desk-status","This onboarding already has a linked configuration. Review it instead.",true);return;}
  try{
-  const cfg=draftFromOnboarding(record,{mode,id:"client-"+crypto.randomUUID(),template:newDemoClient()});
+  const cfg=draftFromOnboarding(record,{mode,id:record.draft_ids?.[mode]||"client-"+crypto.randomUUID(),template:newDemoClient()});
+  if(clients.some(c=>c.id===cfg.id)){const existing=deskRows().find(r=>r.client?.id===cfg.id);if(existing)chooseDesk(existing.key,"config",true);return;}
   setEditor();$("operator-client-config").value=JSON.stringify(cfg,null,2);fillGuide(cfg,false);
   configDraftNote=mode==="live"?"Inactive live draft. Enter verified dedicated SMS number, notification email and actual business hours. No provider or live switch has been enabled.":"Inactive demo draft. Weekday 9–5 hours and any default appointment duration are sample data only. Booking and follow-ups are off.";
-  $("desk-config-notice").textContent=configDraftNote;
+  $("desk-config-notice").textContent=configDraftNote+(record.form?.business_hours?" Submitted hours: "+record.form.business_hours:"");
   $("guide-hours-note").textContent=mode==="live"?"All days are initially closed. Use the submitted hours to enter the actual schedule.":"Sample Monday–Friday 9–5 hours; not verified customer hours.";
   showDesk("config");$("guide-name").focus();
  }catch(error){status("desk-status",error.message,true);}
@@ -684,10 +692,11 @@ function fillGuide(config,baseline=true){
   for(const [node,kind]of [[start,"open"],[end,"close"]]){node.type="time";node.id="guide-"+kind+"-"+day;node.value=value?.[kind]||"";node.disabled=!open.checked;node.setAttribute("aria-label",label+" "+kind);}
   open.addEventListener("change",()=>{start.disabled=end.disabled=!open.checked;});row.append(name,start,end);hours.append(row);
  }
- guideDirty=false;if(baseline){editorBaseline=$("operator-client-config").value;configDraftNote="";$("guide-hours-note").textContent="Confirm the schedule before using real availability.";$("desk-config-notice").textContent=config.mode==="live"?"Existing or drafted live configuration. Saving active settings requires deliberate confirmation.":"Demo configuration. No real delivery providers are used.";}
+ guideDirty=false;guideSource=$("operator-client-config").value;if(baseline){editorBaseline=$("operator-client-config").value;configDraftNote="";$("guide-hours-note").textContent="Confirm the schedule before using real availability.";$("desk-config-notice").textContent=config.mode==="live"?"Existing or drafted live configuration. Saving active settings requires deliberate confirmation.":"Demo configuration. No real delivery providers are used.";}
  status("guide-status","Guided fields loaded from the current configuration.");
 }
 function applyGuide(){
+ if($("operator-client-config").value!==guideSource)throw Error("Advanced JSON changed. Reload guided fields before applying.");
  const config=JSON.parse($("operator-client-config").value);
  for(const [id,key]of Object.entries(guideMap))config[key]=$(id).value.trim();
  const split=id=>$(id).value.split(/\n/).map(s=>s.trim()).filter(Boolean);
@@ -697,7 +706,7 @@ function applyGuide(){
  config.business_hours={};
  for(let day=0;day<7;day++)config.business_hours[day]=$("guide-day-"+day).checked?{open:$("guide-open-"+day).value,close:$("guide-close-"+day).value}:null;
  config.calendar={...config.calendar,calendar_id:$("guide-calendar").value.trim(),duration_minutes:Number($("guide-duration").value),buffer_minutes:Number($("guide-buffer").value)};
- const checked=validateClient(config);$("operator-client-config").value=JSON.stringify(checked,null,2);guideDirty=false;status("guide-status","Draft validated and updated. Click Save configuration to store it.");
+ const checked=validateClient(config);$("operator-client-config").value=JSON.stringify(checked,null,2);guideDirty=false;guideSource=$("operator-client-config").value;status("guide-status","Draft validated and updated. Click Save configuration to store it.");
 }
 $("desk-guide").addEventListener("input",()=>{guideDirty=true;status("guide-status","Unsaved guided changes. Apply to draft before saving.");});
 $("guide-apply").addEventListener("click",()=>{try{applyGuide();}catch(error){status("guide-status",error.message,true);}});

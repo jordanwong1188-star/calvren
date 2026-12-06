@@ -11,7 +11,7 @@ const source=await readFile(new URL("../server/automation-hub.mts",import.meta.u
 await writeFile(join(dir,"hub.mjs"),ts.transpileModule(source,{
   compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}
 }).outputText);
-const {handleAutomationHub,processAutomationCron,entitledGrowthClients,unsubscribeReview,verifyNativeCron}=
+const {handleAutomationHub,processAutomationCron,entitledGrowthClients,liveConversionEntitled,unsubscribeReview,verifyNativeCron}=
   await import(pathToFileURL(join(dir,"hub.mjs")).href);
 const uid="55555555-5555-4555-8555-555555555555",appId="66666666-6666-4666-8666-666666666666";
 const leadId="77777777-7777-4777-8777-777777777777",clientId="sample_live";
@@ -239,4 +239,17 @@ test("inactive and expired subscriptions and unknown live Price IDs cannot unloc
     const liveEnv=name=>name==="STRIPE_SECRET_KEY"?"sk_live_test_only":f.env(name);
     assert.equal((await entitledGrowthClients(liveEnv,f.fetcher)).has(clientId),false);
   }
+});
+
+test("live provider eligibility rejects unpaid and unapproved accounts and test keys",async()=>{
+ const f=fixture({plan:"starter"});const liveEnv=name=>name==="STRIPE_SECRET_KEY"?"sk_live_fixture":f.env(name);
+ f.member.stripe_price_id="price_1UdENaQ9mewkKyl5MBpGJDZS";
+ assert.equal(await liveConversionEntitled(liveEnv,clientId,f.fetcher),true);
+ for(const status of ["past_due","unpaid","canceled","paused","incomplete"]){f.member.subscription_status=status;assert.equal(await liveConversionEntitled(liveEnv,clientId,f.fetcher),false);}
+ f.member.subscription_status="active";f.member.current_period_end="2000-01-01T00:00:00Z";
+ assert.equal(await liveConversionEntitled(liveEnv,clientId,f.fetcher),false);
+ f.member.current_period_end="2035-01-01T00:00:00Z";
+ assert.equal(await liveConversionEntitled(f.env,clientId,f.fetcher),false);
+ const pending=fixture({live:false});pending.member.stripe_price_id=f.member.stripe_price_id;
+ assert.equal(await liveConversionEntitled(liveEnv,clientId,pending.fetcher),false);
 });

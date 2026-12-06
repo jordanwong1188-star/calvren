@@ -45,6 +45,7 @@ export class ConversionEngine {
   async intake(raw: IntakeInput): Promise<LeadBundle> {
     const input = validateIntake(raw); const client = await this.client(input.client_id);
     if (!client.active) throw new ConversionError("client_inactive", "This business's automation is not currently accepting leads.", 403);
+    await this.deps.assertEntitled?.(client);
     const now = this.now();
     const bundle: LeadBundle = {
       lead: {
@@ -105,6 +106,7 @@ export class ConversionEngine {
   async resume(clientId: string, leadId: string): Promise<LeadBundle | null> {
     const client = await this.client(clientId);
     if (!client.active) throw new ConversionError("client_inactive", "Activate the business before resuming a lead.", 409);
+    await this.deps.assertEntitled?.(client);
     return this.deps.repository.resumeLead(clientId, leadId, this.now());
   }
   private async valid(work: Work, requireAutomation = true): Promise<void> {
