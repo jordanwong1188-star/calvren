@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {chromium} from "playwright";
-import {makePlan,catalogue,assess} from "../server/setup-planner.mts";
+import {makePlan,makeDemoDraft,catalogue,assess} from "../server/setup-planner.mts";
 const browser=await chromium.launch();
 const page=await browser.newPage({viewport:{width:390,height:844}});
 const errors=[];page.on("pageerror",error=>errors.push(error.message));
@@ -11,6 +11,7 @@ await page.route("**/api/**",async route=>{
  const req=route.request(),path=new URL(req.url()).pathname;
  if(path==="/api/conversion/status")return respond(route,{ok:true,readiness:{database:false,production:false,mode:"demo",providers:{},issues:[]}});
  if(path.endsWith("/setup-plans/catalogue"))return respond(route,{ok:true,...catalogue(),readiness:ready});
+ if(path.endsWith("/setup-plans/demo-draft"))return respond(route,{ok:true,config:makeDemoDraft(makePlan(req.postDataJSON()),"setup-demo-browser")});
  if(path.endsWith("/setup-plans/preview")){const plan=makePlan(req.postDataJSON());return respond(route,{ok:true,plan,assessment:assess(plan,[],ready)});}
  if(path.endsWith("/setup-plans")&&req.method()==="POST"){const input=req.postDataJSON(),plan=makePlan(input.scope);saved={id:input.id,revision:1,archived:false,plan,assessment:assess(plan,[],ready)};return respond(route,{ok:true,record:saved},201);}
  if(path.endsWith("/setup-plans")&&req.method()==="GET")return respond(route,{ok:true,records:saved?[saved]:[]});
@@ -37,6 +38,11 @@ try{
  await page.getByRole("button",{name:"Save checklist progress",exact:true}).click();
  await page.getByText("Progress saved. Activation remains separate.").waitFor();
  assert.equal(saved.assessment.progress.done,1);
+ page.once("dialog",dialog=>dialog.accept());
+ await page.getByRole("button",{name:"Stage inactive demo config",exact:true}).click();
+ await page.getByText("Inactive rehearsal configuration staged in the existing client editor.",{exact:true}).waitFor();
+ const config=JSON.parse(await page.locator("#operator-client-config").inputValue());
+ assert.equal(config.mode,"demo");assert.equal(config.active,false);assert.equal(config.booking_enabled,false);assert.equal(config.phone_number,"");
  await page.locator("#operator-disconnect").click();
  assert.equal(await page.locator("#operator-os").isVisible(),false);
  assert.equal(await page.locator("#os-name").inputValue(),"");

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {makePlan,assess} from "../server/setup-planner.mts";
+import {makePlan,makeDemoDraft,assess} from "../server/setup-planner.mts";
 import {handleSetupPlans} from "../server/setup-plans.mts";
 const scope={business_name:"Example services",industry:"home_services",tier:"growth",modules:["reviews"],services:"Routine repairs",hours:"9–5",channels:"Website",handoff:"Escalate urgent requests",timezone:"America/Vancouver"};
 const ready={database:true,stripe:true,openai:true,twilio:true,google:true,email:true,retell:true};
@@ -42,4 +42,19 @@ test("idempotent save, optimistic revision, no activation route",async()=>{
  assert.equal(updated.status,200);assert.equal((await updated.json()).record.revision,2);
  assert.equal((await handleSetupPlans(request("/"+id,"PATCH",{revision:1,completed:[]}),deps)).status,409);
  assert.equal((await handleSetupPlans(request("/"+id+"/activate","POST",{}),deps)).status,404);
+});
+
+test("generates valid inactive demo with no real contact fields or enabled delivery",()=>{
+ const p=makePlan({...scope,services:"Drain cleaning\nLeak repair"});
+ const d=makeDemoDraft(p,"setup-demo-synthetic");
+ assert.deepEqual(d.services,["Drain cleaning","Leak repair"]);
+ assert.equal(d.active,false);assert.equal(d.mode,"demo");assert.equal(d.booking_enabled,false);assert.equal(d.follow_up_enabled,false);
+ assert.equal(d.phone_number,"");assert.equal(d.email,"");assert.equal(d.notification_email,"");
+ assert.equal(d.calendar.provider,"demo");assert.match(d.description,/synthetic rehearsal/i);
+ assert.throws(()=>makeDemoDraft(makePlan({...scope,timezone:""}),"setup-demo-synthetic"));
+ assert.throws(()=>makeDemoDraft(makePlan({...scope,services:""}),"setup-demo-synthetic"));
+});
+test("demo generation does not use database or call a provider",async()=>{
+ const result=await handleSetupPlans(request("/demo-draft","POST",scope),{env,authorized:true,fetcher:async()=>{throw Error("Unexpected network");}});
+ assert.equal(result.status,200);const {config}=await result.json();assert.equal(config.active,false);assert.equal(config.mode,"demo");
 });

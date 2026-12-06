@@ -1,3 +1,5 @@
+import {validateClient} from "../src/conversion/validation.mjs";
+import type {ClientConfig} from "../src/conversion/contracts.mjs";
 // Calvren OS v1: review-only workflow planning. No delivery, credential writes, billing changes or activation.
 const INDUSTRIES={
  home_services:{label:"Home services",questions:["Which service is needed?","What service area?","Is it urgent or routine?","What timing works?"]},
@@ -78,4 +80,28 @@ export function assess(plan:Plan,checked:unknown,readiness:Readiness){
  const completed=plan.tasks.filter(t=>checked.includes(t.id)).map(t=>t.id);
  const blockers=[...plan.blocked,...plan.providers.filter(p=>!readiness[p]).map(p=>PROVIDER_LABELS[p]+" credentials not detected.")];
  return {completed,blockers,review_ready:blockers.length===0&&completed.length===plan.tasks.length,progress:{done:completed.length,total:plan.tasks.length}};
+}
+
+// Stage a valid, inactive synthetic configuration. Never infer actual working hours,
+// provider credentials, a live client ID or permission to send/receive real messages.
+export function makeDemoDraft(plan:Plan,id:string):ClientConfig{
+ if(!plan.scope.modules.includes("lead"))throw new PlannerError("Select lead qualification to prepare a synthetic client configuration.");
+ if(!plan.scope.timezone)throw new PlannerError("Confirm the client's IANA time zone before preparing a rehearsal.");
+ const services=[...new Set(plan.scope.services.split(/[\n;,]+/).map(s=>s.trim()).filter(Boolean))];
+ if(!services.length||services.length>30||services.some(s=>s.length>160))throw new PlannerError("Enter 1–30 service names, one per line, each at most 160 characters.");
+ const hours:ClientConfig["business_hours"]={};
+ for(let day=0;day<7;day++)hours[String(day)]=day>=1&&day<=5?{open:"09:00",close:"17:00"}:null;
+ return validateClient({
+  id,business_name:plan.scope.business_name.slice(0,145)+" (demo)",
+  industry:INDUSTRIES[plan.scope.industry].label,
+  description:"Inactive synthetic rehearsal. The sample weekday 9–5 schedule and 60-minute duration are test fixtures, not confirmed customer availability. No real contact details are copied.",
+  services,phone_number:"",email:"",timezone:plan.scope.timezone,business_hours:hours,
+  ai_tone:"Warm, concise and professional; ask one question at a time",
+  system_prompt:"Use approved service information only. Ask one question at a time. Do not invent prices, business hours or availability. Escalate urgent requests, unsafe situations and requests for a human. This is a synthetic rehearsal, never a live service.",
+  qualifying_questions:plan.questions.map((prompt,i)=>({id:"question_"+(i+1),prompt,required:true})),
+  booking_enabled:false,follow_up_enabled:false,follow_up_delay:[120],max_follow_up_attempts:0,
+  notification_email:"",calendar:{provider:"demo",calendar_id:"demo-"+id,duration_minutes:60,horizon_days:14,buffer_minutes:15},
+  booking_rules:"Synthetic test fixture only. Booking disabled until separately configured for a demo. Never reuse sample hours as real availability.",
+  service_areas:[],active:false,mode:"demo"
+ });
 }

@@ -1,4 +1,4 @@
-import {catalogue,makePlan,assess,PlannerError,type Readiness,type Plan} from "./setup-planner.mjs";
+import {catalogue,makePlan,makeDemoDraft,assess,PlannerError,type Readiness,type Plan} from "./setup-planner.mjs";
 type Env=(name:string)=>string|undefined;
 type Deps={env:Env;authorized:boolean;fetcher?:typeof fetch};
 type Saved={id:string;revision:number;scope:Plan["scope"];completed:string[];archived:boolean;created_at:string;updated_at:string};
@@ -36,6 +36,11 @@ export async function handleSetupPlans(request:Request,deps:Deps):Promise<Respon
  try{
   if(path===root+"/catalogue"&&method==="GET")return json({ok:true,...catalogue(),readiness:ready,note:"Credential presence only. No connectivity, payment or activation is implied."});
   if(path===root+"/preview"&&method==="POST"){const plan=makePlan(await input(request));return json({ok:true,plan,assessment:assess(plan,[],ready)});}
+  if(path===root+"/demo-draft"&&method==="POST"){
+   const plan=makePlan(await input(request));
+   const config=makeDemoDraft(plan,"setup-demo-"+crypto.randomUUID());
+   return json({ok:true,config,note:"Inactive synthetic demo configuration. Sample hours only; nothing is saved or activated."});
+  }
   const match=path.startsWith(root+"/")?path.slice(root.length+1):"";
   if(path!==root&&!idPattern.test(match))return json({error:"Unknown setup plan endpoint."},404);
   if(!["GET","POST","PATCH"].includes(method)||method==="POST"&&path!==root||method==="PATCH"&&!match)return json({error:"Method not allowed."},405);

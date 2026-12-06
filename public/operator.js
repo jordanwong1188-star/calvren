@@ -628,6 +628,19 @@ function osRender(plan,assessment,saved=null){
    osSelected=result.record;osRender(osSelected.plan,osSelected.assessment,osSelected);await osQueue();status("os-status","Progress saved. Activation remains separate.");
   }),true),osButton("Create revised draft",()=>{if(osBusy)return;osFill(saved.plan.scope);osDraft=null;status("os-status","Edit the scope, then generate a new version. The existing plan is unchanged.");$("os-name").focus();}),osButton("Archive",()=>{if(osBusy||!confirm("Archive this setup draft? No live client settings will change."))return;osRun(async()=>{await request("/setup-plans/"+saved.id,{method:"PATCH",body:{revision:saved.revision,archived:true}});osSelected=null;target.replaceChildren();await osQueue();status("os-status","Draft archived.");});}));
  }
+ if(plan.scope.modules.includes("lead"))actions.append(osButton("Stage inactive demo config",()=>{
+  if(osBusy||!confirm("Replace the current unsaved client editor content with an INACTIVE synthetic demo? Sample hours are Monday–Friday 9–5, not the client's actual hours. Nothing will be saved or activated."))return;
+  osRun(async()=>{
+   const result=await request("/setup-plans/demo-draft",{method:"POST",body:plan.scope});
+   if(result.config?.mode!=="demo"||result.config.active!==false||result.config.booking_enabled!==false||result.config.follow_up_enabled!==false)throw Error("The draft was not safely inactive.");
+   setEditor();
+   $("operator-client-config").value=JSON.stringify(result.config,null,2);
+   status("operator-client-status","Inactive synthetic demo staged. Sample hours and duration are test fixtures. Nothing has been saved; review before saving. Never use this as a live configuration.");
+   $("operator-client-config").scrollIntoView({block:"center",behavior:"auto"});
+   $("operator-client-config").focus();
+   status("os-status","Inactive rehearsal configuration staged in the existing client editor.");
+  });
+ }));
  actions.append(osButton("Copy AI specialist brief",()=>osRun(async()=>{
   const start=epoch;
   // Export only generic module and industry requirements. Never export names or entered free text.
