@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import AxeBuilder from "@axe-core/playwright";
+import { mkdir, writeFile } from "node:fs/promises";
 
 const base = process.env.CALVREN_TEST_SITE || "http://127.0.0.1:8080";
 const browser = await chromium.launch({ headless: true });
@@ -8,7 +9,7 @@ const context = await browser.newContext({ viewport: { width: 1280, height: 800 
 const page = await context.newPage();
 try {
   await page.goto(base + "/", { waitUntil: "networkidle" });
-  const primary = page.getByRole("link", { name: "Request a free audit" });
+  const primary = page.locator('[data-cta="audit-hero"]');
   assert.equal(await primary.count(), 1, "Homepage must have one prominent audit CTA");
   assert.match(await primary.getAttribute("href"), /\/contact\.html\?cta=hero#project-form$/);
   const color = await primary.evaluate(el => getComputedStyle(el).backgroundColor);
@@ -24,7 +25,7 @@ try {
   // A campaign arriving on the homepage must retain its source on the audit
   // form without setting cookies or storing a marketing identifier.
   await page.goto(base + "/?utm_source=linkedin&utm_medium=social&utm_campaign=nov-outreach", {waitUntil:"networkidle"});
-  const campaignCta=page.getByRole("link",{name:"Request a free audit"});
+  const campaignCta=page.locator('[data-cta="audit-hero"]');
   const campaignUrl=new URL(await campaignCta.getAttribute("href"),base);
   assert.equal(campaignUrl.searchParams.get("utm_source"),"linkedin");
   assert.equal(campaignUrl.searchParams.get("utm_medium"),"social");
@@ -36,14 +37,19 @@ try {
   }
   console.log("CALVREN_CAMPAIGN_ATTRIBUTION_PASSED: LinkedIn UTM attribution preserved through homepage CTA.");
 
-  for (const path of ["/", "/contact.html"]) {
+  await mkdir('artifacts',{recursive:true});
+  // Contrast should be measured in the readable state, not mid-reveal as axe scrolls.
+  await page.emulateMedia({reducedMotion:'reduce'});
+  for (const path of ["/", "/contact.html", "/ai-receptionist.html"]) {
     await page.goto(base + path, { waitUntil: "networkidle" });
     const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
     const summary = results.violations.map(issue => ({
       rule: issue.id, impact: issue.impact, affectedElements: issue.nodes.length
     }));
-    // First adoption is report-only. Existing pages may have unrelated accessibility debt.
     console.log("CALVREN_AXE_REPORT " + path + " " + JSON.stringify(summary));
+    await writeFile('artifacts/axe-'+(path==='/'?'home':path.slice(1,-5))+'.json',JSON.stringify(results.violations,null,2));
+    await page.screenshot({path:'artifacts/review-'+(path==='/'?'home':path.slice(1,-5))+'.png',fullPage:true});
+    assert.equal(results.violations.length,0,'Marketing accessibility regression on '+path);
   }
 } finally {
   await context.close();

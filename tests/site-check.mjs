@@ -33,13 +33,36 @@ try{
   for(let attempt=0;attempt<(sourcePreview?1:32);attempt++){
     const responses=await Promise.all(["/","/contact.html","/admin.html"].map(path=>context.request.get(site+path)));
     const html=await Promise.all(responses.map(response=>response.text()));
-    if(responses.every(response=>response.status()===200)&&html.every((body,index)=>body.includes('name="calvren-version" content="'+(index===0?"simple-video-v2":version)+'"'))){ready=true;break;}
+    if(responses.every(response=>response.status()===200)&&html.every((body,index)=>body.includes('name="calvren-version" content="'+(index===0?"studio-20261206":version)+'"'))){ready=true;break;}
     if(!sourcePreview)await delay(15000);
   }
   assert.ok(ready,"New Netlify deployment was not published within eight minutes.");
   await visit();
   assert.match(await page.title(),/Calvren/);
   assert.equal(await page.locator(".hero-film video").isVisible(),true);
+  // The homepage example must work with a keyboard and never submit customer data.
+  const exampleButtons=page.getByRole('group',{name:'Choose your business type'});
+  await exampleButtons.getByRole('button',{name:'Real estate',exact:true}).focus();
+  await page.keyboard.press('Enter');
+  assert.match(await page.locator('#workday-message').textContent(),/two-bedroom listing/);
+  assert.match(await page.locator('#workday-next').textContent(),/confirms availability/);
+  await exampleButtons.getByRole('button',{name:'Professional firms',exact:true}).click();
+  assert.match(await page.locator('#workday-message').textContent(),/bookkeeping/);
+  assert.equal(await exampleButtons.locator('[aria-pressed="true"]').count(),1);
+  await exampleButtons.getByRole('button',{name:'Home services',exact:true}).click();
+  assert.match(await page.locator('#workday-message').textContent(),/Burnaby/);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await exampleButtons.getByRole('button',{name:'Real estate',exact:true}).click();
+  assert.equal(await page.locator('#workday-story').evaluate(node=>node.getAnimations().length),0);
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await exampleButtons.getByRole('button',{name:'Home services',exact:true}).click();
+  const noScript=await browser.newContext({javaScriptEnabled:false});
+  const fallback=await noScript.newPage();
+  await fallback.goto(site+'/');
+  assert.equal(await fallback.locator('#home-title').isVisible(),true);
+  assert.equal(await fallback.locator('#workday-story').isVisible(),true);
+  assert.equal(await fallback.locator('.workday-industries').isVisible(),false);
+  await noScript.close();
   await screenshot("DESKTOP");
   await page.locator(".preview-details > summary").click();
   assert.equal(await page.locator("#demo-empty").isVisible(),true);
