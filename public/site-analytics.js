@@ -9,7 +9,9 @@
   const events=new Set(["page_view","audit_click","audit_submitted","demo_open","demo_started","demo_booked","estimator_used","pricing_view","plan_click"]);
   const optedOut=navigator.doNotTrack==="1"||window.doNotTrack==="1"||navigator.globalPrivacyControl===true;
   const track=event=>{
-    if(optedOut||!events.has(event))return Promise.resolve(false);
+    let disabled=document.documentElement.dataset.cvMetrics==="off";
+    try{disabled ||= localStorage.getItem("calvren-metrics-preference")==="off";}catch{}
+    if(optedOut||disabled||!events.has(event))return Promise.resolve(false);
     return fetch("/api/metrics/event",{
       method:"POST",mode:"same-origin",credentials:"omit",cache:"no-store",keepalive:true,
       headers:{"Content-Type":"application/json"},body:JSON.stringify({event,page})

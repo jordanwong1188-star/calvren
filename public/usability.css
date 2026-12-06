@@ -1,0 +1,55 @@
+/* Calvren usability layer: existing cream, evergreen and orange palette. */
+.cv-control{font:inherit;font-size:12px;font-weight:650;line-height:1.35;border:1px solid #94a99a;background:transparent;color:inherit;border-radius:5px;padding:8px 11px;min-height:38px;cursor:pointer;transition:background .15s,border-color .15s}
+.cv-control:hover{background:#d8ef9d;color:#183b31;border-color:#759457}
+.cv-control:focus-visible,.cv-search-input:focus-visible{outline:3px solid #86ac62;outline-offset:3px}
+.cv-nav-tools{display:flex;align-items:center;gap:6px}
+.cv-nav-tools .cv-control{white-space:nowrap}
+@media(min-width:861px) and (max-width:1200px){.marketing .header{gap:12px!important}.marketing .header nav{gap:12px!important}.cv-nav-tools .cv-control{padding:6px;font-size:11px}}
+@media(max-width:860px){.cv-nav-tools{padding:8px 0;flex-wrap:wrap}.cv-control{min-height:44px}}
+.cv-search-dialog{background:#f6f5ee;color:#183b31;border:1px solid #b1c1ad;border-radius:12px;width:min(94vw,600px);max-height:85dvh;padding:24px;box-shadow:0 20px 80px #102c2460}
+.cv-search-dialog::backdrop{background:#102c24b8}
+.cv-dialog-top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
+.cv-dialog-top h2{font-size:38px;letter-spacing:-1px;margin:0}
+.cv-search-dialog label{display:block;font-weight:600;margin-bottom:8px}
+.cv-search-input{width:100%;padding:12px;border:1px solid #94a99a;border-radius:6px;background:white;color:#183b31}
+.cv-status{font-size:12px;line-height:1.5;color:inherit;margin-top:8px}
+.cv-results{list-style:none;margin:12px 0 0;padding:0}
+.cv-results li+li{border-top:1px solid #94a99a55}
+.cv-results a{display:block;padding:11px 8px;font-weight:650;border-radius:4px}
+.cv-results a:hover,.cv-results a:focus-visible{background:#d8ef9d;color:#183b31}
+.cv-results small{display:block;font-weight:400;font-size:12px;margin-top:3px}
+.cv-privacy-banner{position:fixed;z-index:110;bottom:16px;left:16px;width:min(420px,calc(100% - 32px));background:#f6f5ee;color:#183b31;border:1px solid #9cb09b;border-radius:10px;padding:17px;box-shadow:0 12px 40px #102c2430;font-size:13px;line-height:1.5}
+.cv-privacy-banner p{margin-top:5px}
+.cv-privacy-link{text-decoration:underline;text-underline-offset:3px}
+.cv-privacy-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.cv-primary{background:#183b31;color:#f6f5ee}
+.cv-privacy-settings{align-self:start;justify-self:start;margin-top:8px}
+.cv-password-toggle{display:block;margin:4px 0 12px}
+.cv-back-top{position:fixed;right:18px;bottom:18px;z-index:55;background:#183b31;color:#f6f5ee}
+.cv-skip:focus{top:10px!important}
+[data-lead-form] button[aria-busy="true"]::after{content:"";display:inline-block;width:13px;height:13px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;margin-left:8px;vertical-align:middle;animation:cv-spin .8s linear infinite}
+@keyframes cv-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.cv-control{transition:none}[data-lead-form] button[aria-busy="true"]::after{animation:none}}
+/* Dark mode deliberately keeps the original green and orange brand accents. */
+html[data-cv-theme="dark"]{--paper:#132b24;--ink:#edf2e8;--muted:#c0d0c3;--line:#526c5d;color-scheme:dark}
+html[data-cv-theme="dark"] body{background:#132b24;color:#edf2e8}
+html[data-cv-theme="dark"] :is(.header,.header.is-scrolled,.nav-enhanced .header nav){background:#132b24f5!important;color:#edf2e8;border-color:#526c5d!important}
+html[data-cv-theme="dark"] :is(.contact-section,.savings-section,.savings-controls,.savings-results,.savings-comparison,.preview-calculator,.trust-card,.proof-card,.direct-contact-panel,.founder-card,.solution-card,.receptionist-price-card,.receptionist-teaser-price,.receptionist-feature-grid article,.receptionist-workday-note-inner,.calvren-tier,.calvren-tier-featured,.calvren-tier-payoff,.solution-icon,.calculator){background:#203e33!important;color:#edf2e8!important;border-color:#526c5d!important}
+html[data-cv-theme="dark"] :is(.calvren-tier,.trust-card,.solution-card,.receptionist-price-card,.receptionist-teaser-price,.receptionist-feature-grid article,.receptionist-workday-note-inner,.direct-contact-panel,.savings-section,.contact-section) :is(h2,h3,p,li,strong,small,label,span:not(.calvren-tier-badge)){color:inherit}
+html[data-cv-theme="dark"] :is(.calvren-tier .calvren-tier-intro,.calvren-tier-features li span,.calvren-tier-payoff span,.calvren-tier-amount span,.calvren-tier-includes,.calvren-tier-audience,.calvren-tier-top .eyebrow,.calvren-tier-features li::before){color:#c9ddca!important}
+html[data-cv-theme="dark"] :is(.button:not(.button-outline):not(.button-intent):not(.button-lime)){background:#d8ef9d;color:#183b31;border-color:#d8ef9d}
+html[data-cv-theme="dark"] .button-lime{color:#183b31}
+html[data-cv-theme="dark"] .button-outline{color:#edf2e8;border-color:#9db3a0}
+html[data-cv-theme="dark"] .button-outline:hover{background:#d8ef9d;color:#183b31}
+html[data-cv-theme="dark"] :is(.demo-section,.contact-grid) :is(input:not([type=checkbox]),textarea,select),html[data-cv-theme="dark"] .savings-controls select{background:#132b24;color:#edf2e8;border-color:#75917c}
+html[data-cv-theme="dark"] :is(.cv-search-dialog,.cv-privacy-banner){background:#203e33;color:#edf2e8;border-color:#75917c}
+html[data-cv-theme="dark"] .cv-search-input{background:#132b24;color:#edf2e8}
+html[data-cv-theme="dark"] .cv-primary{background:#d8ef9d;color:#183b31}
+@media print{
+  html,body{background:#fff!important;color:#111!important;scroll-behavior:auto!important}
+  .header,.menu-toggle,.cv-nav-tools,.cv-privacy-banner,.cv-privacy-settings,.cv-back-top,.calvren-back-top,.calvren-reading-progress,.cv-search-dialog,.cv-password-toggle,.skip,[data-lead-form],.button,.footer-contact .cv-control{display:none!important}
+  main,.section-wrap,.section-space{width:100%!important;max-width:none!important;margin:0!important;padding:12pt 0!important}
+  main *{color:#111!important;background:transparent!important;box-shadow:none!important;filter:none!important;transform:none!important;opacity:1!important;clip-path:none!important}
+  h1,h2,h3{break-after:avoid}article,details{break-inside:avoid}
+  a{text-decoration:underline}img{max-width:100%;height:auto}
+}
