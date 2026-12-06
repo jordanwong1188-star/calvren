@@ -47,6 +47,10 @@ jobs:
           CALVREN_TEST_SITE: http://127.0.0.1:8080
       - name: Check lead conversion demo and operator workspace
         run: node tests/conversion-browser-check.mjs
+      - name: Test Calvren OS planner with synthetic API fixtures
+        run: node tests/setup-planner-browser.mjs
+        env:
+          CALVREN_TEST_SITE: http://127.0.0.1:8080
       - name: Test client onboarding journey without backend services
         run: node tests/onboarding-browser-check.mjs
         env:
@@ -115,6 +119,10 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/202611100001_growth_pro_automation_hub.sql
       - name: Apply private Retell receptionist migration
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/202611220001_calvren_retell_receptionist.sql
+      - name: Apply owner-only setup planning migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/202612060001_calvren_setup_plans.sql
+      - name: Verify private setup planning security
+        run: psql -v ON_ERROR_STOP=1 -f tests/setup-plans-database.sql
       - name: Verify inactive receptionist and private callback storage
         run: psql -v ON_ERROR_STOP=1 -f tests/receptionist-database.sql
       - name: Check portable hosting storage security
