@@ -17,3 +17,8 @@ test("search FAQ targets exist, no private search index or password storage",()=
   assert.match(read("public/site-analytics.js"),/calvren-metrics-preference/);
   assert.match(read("public/usability.css"),/@media print/);
 });
+
+test("mobile navigation moves utility controls outside the closed menu",()=>{
+  assert.match(read("public/usability.js"),/menu\.before\(mobileTools\)/);
+  assert.match(read("public/usability.js"),/mobileTools\.append\(controls\)/);
+});

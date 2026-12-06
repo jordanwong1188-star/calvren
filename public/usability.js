@@ -48,7 +48,13 @@ if(marketing){
   const search=button("Search");
   search.setAttribute("aria-haspopup","dialog");
   controls.append(search,theme);
-  (nav||header)?.append(controls);
+  // Keep both tools visible at all viewport sizes, even while the mobile menu is closed.
+  const menu=header?.querySelector(".menu-toggle");
+  const mobileTools=make("div","cv-mobile-tools");
+  if(menu)menu.before(mobileTools);
+  const mobile=matchMedia("(max-width:860px)");
+  const positionTools=()=>{if(mobile.matches&&menu)mobileTools.append(controls);else (nav||header)?.append(controls);};
+  positionTools();mobile.addEventListener("change",positionTools);
   const dialog=make("dialog","cv-search-dialog");
   dialog.setAttribute("aria-labelledby","cv-search-title");
   const title=make("h2","", "Search Calvren");title.id="cv-search-title";

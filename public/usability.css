@@ -53,3 +53,19 @@ html[data-cv-theme="dark"] .cv-primary{background:#d8ef9d;color:#183b31}
   h1,h2,h3{break-after:avoid}article,details{break-inside:avoid}
   a{text-decoration:underline}img{max-width:100%;height:auto}
 }
+
+/* Keep the tools above the fold on phones without crowding the existing menu. */
+.cv-mobile-tools:empty{display:none}
+@media(max-width:860px){
+  .cv-mobile-tools{margin-left:auto;flex:0 0 auto}
+  .cv-mobile-tools .cv-nav-tools{padding:0;gap:5px;flex-wrap:nowrap}
+  .cv-mobile-tools .cv-control{font-size:11px;padding:6px 8px;min-height:40px}
+  body.motion-site .header:has(.cv-mobile-tools:not(:empty)),
+  .header:has(.cv-mobile-tools:not(:empty)){gap:8px!important;padding-inline:16px!important}
+  .header:has(.cv-mobile-tools:not(:empty)) .menu-toggle{margin-left:0}
+  .header:has(.cv-mobile-tools:not(:empty)) .brand{font-size:clamp(20px,6vw,28px)}
+}
+@media(max-width:360px){
+  .cv-mobile-tools .cv-control{font-size:10px;padding:5px}
+  .header:has(.cv-mobile-tools:not(:empty)) .brand svg{width:20px;height:20px}
+}
