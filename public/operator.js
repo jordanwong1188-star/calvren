@@ -40,6 +40,7 @@ function disconnect(message = "Disconnected. Private data and the token were cle
   readiness = null;
   $("operator-token").value = "";
   $("operator-workspace").hidden = true;
+  resetOS();
   $("operator-disconnect").hidden = true;
   $("operator-readiness").replaceChildren();
   $("operator-leads").replaceChildren();
@@ -462,7 +463,10 @@ async function loadOnboardingQueue(){
         }catch(error){response.textContent=error.message}
         finally{save.disabled=false}
       });
-      controls.append(label,select,noteLabel,note,scopeLabel,scope,scopeHelp,approvalProof,clientLabel,clientInput,save,response);
+      const setupDraft=element("button","Prepare workflow plan","button button-outline");
+      setupDraft.type="button";
+      setupDraft.addEventListener("click",()=>openOS(form));
+      controls.append(label,select,noteLabel,note,scopeLabel,scope,scopeHelp,approvalProof,clientLabel,clientInput,save,response,setupDraft);
       details.append(sheet,controls);
       container.append(details);
     }
@@ -563,3 +567,116 @@ $("operator-voice-form")?.addEventListener("submit",event=>{
     await loadVoiceConfigs();
   });
 });
+
+// Calvren OS: existing operator token/request lifecycle; no local or session storage.
+let osCatalogue=null,osSelected=null,osDraft=null,osBusy=false;
+function resetOS(){
+ osCatalogue=null;osSelected=null;osDraft=null;osBusy=false;
+ $("os-workspace").hidden=true;$("os-form").reset();$("operator-os").removeAttribute("aria-busy");
+ for(const id of ["os-team","os-modules","os-industry","os-queue","os-plan"])$(id).replaceChildren();
+ status("os-status","Connect to load the planning catalogue and saved drafts.");
+}
+function osValue(){
+ return {business_name:$("os-name").value,industry:$("os-industry").value,tier:$("os-tier").value,services:$("os-services").value,hours:$("os-hours").value,channels:$("os-channels").value,handoff:$("os-handoff").value,timezone:$("os-timezone").value,
+ modules:[...$("os-modules").querySelectorAll("input:checked")].map(n=>n.value)};
+}
+function osControls(){
+ $("os-team").replaceChildren();
+ for(const s of osCatalogue.specialists){
+  const card=element("div",undefined,"os-specialist");card.append(element("strong",s.label),element("small",s.method),element("small",s.purpose));$("os-team").append(card);
+ }
+ $("os-industry").replaceChildren(...osCatalogue.industries.map(i=>option(i.id,i.label)));
+ $("os-modules").replaceChildren();
+ for(const m of osCatalogue.modules){
+  const label=element("label",undefined,"os-module"),input=element("input");input.type="checkbox";input.value=m.id;input.checked=m.id==="lead";
+  const text=element("span",m.label);text.append(element("small",m.stage.replaceAll("_"," ")+" · "+m.tiers.join(", ")+(m.depends.length?" · requires "+m.depends.join(", "):"")));
+  label.append(input,text);$("os-modules").append(label);
+ }
+ $("os-workspace").hidden=false;
+}
+function osButton(label,handler,primary=false){
+ const button=element("button",label,primary?"button":"button button-outline");button.type="button";button.addEventListener("click",handler);return button;
+}
+function osList(container,title,items){
+ container.append(element("h4",title));const list=element("ul");for(const item of items)list.append(element("li",item));container.append(list);
+}
+function osRender(plan,assessment,saved=null){
+ const target=$("os-plan");target.replaceChildren();const wrap=element("div",undefined,"os-plan-card");
+ wrap.append(element("h3",plan.scope.business_name),element("p",saved?"Saved draft · revision "+saved.revision:"Unsaved preview · no services enabled","fine-print"));
+ const summary=element("p",assessment.progress.done+" of "+assessment.progress.total+" owner checks recorded. "+(assessment.review_ready?"Ready for separate client review — NOT activated.":"Setup work remains."));
+ const progress=element("progress");progress.max=assessment.progress.total;progress.value=assessment.progress.done;progress.setAttribute("aria-label","Owner checklist progress");wrap.append(summary,progress);
+ if(assessment.blockers.length){const box=element("div",undefined,"os-warning");osList(box,"Blocking items",assessment.blockers);wrap.append(box);}
+ osList(wrap,"Suggested qualification questions — confirm with client",plan.questions);
+ const chosen=plan.scope.modules.map(id=>osCatalogue.modules.find(m=>m.id===id)?.label||id);
+ osList(wrap,"Requested modules and dependencies",chosen);
+ wrap.append(element("h4","Implementation and QA checklist"));
+ const checks=element("div");for(const task of plan.tasks){
+  const label=element("label",undefined,"os-task"),input=element("input");input.type="checkbox";input.value=task.id;input.checked=assessment.completed.includes(task.id);input.disabled=!saved||saved.archived;
+  const span=element("span",task.title);span.append(element("small",task.owner+" · "+task.detail));label.append(input,span);checks.append(label);
+ }
+ wrap.append(checks);const actions=element("div",undefined,"admin-actions");
+ if(!saved){
+  actions.append(osButton("Save setup draft",()=>osRun(async()=>{
+   if(!osDraft)return;
+   const result=await request("/setup-plans",{method:"POST",body:{id:osDraft.id,scope:osDraft.scope}});
+   osSelected=result.record;osDraft=null;osRender(osSelected.plan,osSelected.assessment,osSelected);await osQueue();status("os-status","Saved. No customer automation has changed.");
+  }),true));
+ }else if(!saved.archived){
+  actions.append(osButton("Save checklist progress",()=>osRun(async()=>{
+   const checked=[...checks.querySelectorAll("input:checked")].map(n=>n.value);
+   const result=await request("/setup-plans/"+saved.id,{method:"PATCH",body:{revision:saved.revision,completed:checked}});
+   osSelected=result.record;osRender(osSelected.plan,osSelected.assessment,osSelected);await osQueue();status("os-status","Progress saved. Activation remains separate.");
+  }),true),osButton("Create revised draft",()=>{if(osBusy)return;osFill(saved.plan.scope);osDraft=null;status("os-status","Edit the scope, then generate a new version. The existing plan is unchanged.");$("os-name").focus();}),osButton("Archive",()=>{if(osBusy||!confirm("Archive this setup draft? No live client settings will change."))return;osRun(async()=>{await request("/setup-plans/"+saved.id,{method:"PATCH",body:{revision:saved.revision,archived:true}});osSelected=null;target.replaceChildren();await osQueue();status("os-status","Draft archived.");});}));
+ }
+ actions.append(osButton("Copy AI specialist brief",()=>osRun(async()=>{
+  const start=epoch;
+  // Export only generic module and industry requirements. Never export names or entered free text.
+  const brief=["Act as a Calvren implementation reviewer. Produce a review-only setup and test plan. Do not assume payment, working credentials or client consent. Do not activate, send messages, create charges or request secrets.","Industry template: "+plan.scope.industry,"Proposed tier: "+plan.scope.tier,"Modules: "+chosen.join(", "),"Check requirements and identify missing evidence: "+plan.tasks.map(t=>t.title).join("; "),"Return prioritized questions, integration risks and synthetic QA cases. No client identity or contact data is included."].join("\n");
+  if(!navigator.clipboard)throw Error("Clipboard unavailable. Use a secure browser.");
+  await navigator.clipboard.writeText(brief);if(start===epoch)status("os-status","Generic review brief copied. No customer details or credentials included.");
+ })));
+ wrap.append(actions);target.append(wrap);
+}
+async function osQueue(){
+ const data=await request("/setup-plans");
+ const queue=$("os-queue");queue.replaceChildren();
+ if(!data.records.length)queue.append(element("p","No active setup drafts.","fine-print"));
+ for(const row of data.records){
+  const button=element("button",undefined,"os-queue-row");button.type="button";
+  button.setAttribute("aria-current",String(osSelected?.id===row.id));
+  button.append(element("strong",row.plan.scope.business_name),element("small",row.assessment.progress.done+"/"+row.assessment.progress.total+" checks · "+(row.assessment.review_ready?"Ready for review":"In preparation")));
+  button.addEventListener("click",()=>osRun(async()=>{const result=await request("/setup-plans/"+row.id);osSelected=result.record;osDraft=null;osRender(osSelected.plan,osSelected.assessment,osSelected);for(const item of queue.querySelectorAll("button"))item.setAttribute("aria-current",String(item===button));status("os-status","Saved setup draft loaded.");}));
+  queue.append(button);
+ }
+}
+function osFill(scope){
+ for(const [id,key]of [["os-name","business_name"],["os-services","services"],["os-hours","hours"],["os-channels","channels"],["os-handoff","handoff"],["os-timezone","timezone"]])$(id).value=scope[key]||"";
+ $("os-industry").value=scope.industry||"general";$("os-tier").value=scope.tier||"starter";
+ for(const input of $("os-modules").querySelectorAll("input"))input.checked=(scope.modules||["lead"]).includes(input.value);
+}
+async function osRun(operation){
+ if(osBusy||!token)return;
+ osBusy=true;const start=epoch;$("operator-os").setAttribute("aria-busy","true");status("os-status","Working…");
+ try{await operation();}catch(error){if(start===epoch)status("os-status",error?.message||"Setup plan operation unavailable.",true);}
+ finally{if(start===epoch){osBusy=false;$("operator-os").removeAttribute("aria-busy");}}
+}
+function openOS(form=null){
+ if(!token)return;
+ osRun(async()=>{
+  const start=epoch;
+  if(!osCatalogue){osCatalogue=await request("/setup-plans/catalogue");osControls();}
+  if(form){
+   const industry=String(form.industry||"").toLowerCase();
+   const choice=/plumb|hvac|electr|home|repair|landscap|clean/.test(industry)?"home_services":/automot|car |mechanic/.test(industry)?"automotive":/real estate|realtor/.test(industry)?"real_estate":/beauty|salon|wellness/.test(industry)?"beauty":/professional|account|consult|law/.test(industry)?"professional":"general";
+   osFill({business_name:form.business_name,industry:choice,services:String(form.services||"").slice(0,900),hours:String(form.business_hours||"").slice(0,600),channels:String(form.lead_sources||"").slice(0,500),timezone:form.timezone,handoff:"",tier:"starter",modules:["lead"]});
+   osDraft=null;osSelected=null;$("os-plan").replaceChildren();
+   $("operator-os").scrollIntoView({block:"start",behavior:"auto"});$("os-name").focus();
+  }
+  try{await osQueue();if(start===epoch)status("os-status",form?"Onboarding details imported. Verify the proposed tier, missing handoff rules and requested modules.":"Planning workspace loaded. Credentials are presence checks only.");}
+  catch(error){if(start===epoch)status("os-status","Planner available; saved queue unavailable. "+error.message,true);}
+ });
+}
+$("os-load").addEventListener("click",()=>openOS());
+$("os-refresh").addEventListener("click",()=>osRun(async()=>{await osQueue();status("os-status","Saved setup queue refreshed.");}));
+$("os-clear").addEventListener("click",()=>{if(osBusy)return;$("os-form").reset();for(const input of $("os-modules").querySelectorAll("input"))input.checked=input.value==="lead";osDraft=null;osSelected=null;$("os-plan").replaceChildren();for(const row of $("os-queue").querySelectorAll("button"))row.setAttribute("aria-current","false");status("os-status","Form cleared. Saved drafts remain unchanged.");});
+$("os-form").addEventListener("submit",event=>{event.preventDefault();osRun(async()=>{const scope=osValue(),result=await request("/setup-plans/preview",{method:"POST",body:scope});osDraft={id:crypto.randomUUID(),scope:result.plan.scope};osSelected=null;osRender(result.plan,result.assessment);status("os-status","Draft generated. Save it to track setup and QA progress.");});});

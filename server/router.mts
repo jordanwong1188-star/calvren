@@ -12,6 +12,7 @@ import { handleOperations } from "./operations.mjs";
 import { runScheduled } from "./cron-heartbeat.mjs";
 import { handleOnboarding } from "./onboarding.mjs";
 import { handleReceptionist } from "./receptionist.mjs";
+import { handleSetupPlans } from "./setup-plans.mjs";
 import {processAutomationCron,unsubscribeReview,configureProIntegration,entitledGrowthClients,verifyNativeCron} from "./automation-hub.mjs";
 export interface ServerOptions { env(name:string):string|undefined; ip?:string; }
 const json=(value:unknown,status=200)=>new Response(JSON.stringify(value),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
@@ -71,6 +72,7 @@ export async function handleServer(request: Request, options: ServerOptions): Pr
       if(!url||!key||!deps.repository)return json({error:"Database setup is incomplete."},503);
       return handlePublicForm(routed,{repository:deps.repository,storage:new SupabasePrivateStorage({url,key}),env,ip:options.ip});
     }
+    if(path==="/api/conversion/setup-plans"||path.startsWith("/api/conversion/setup-plans/"))return handleSetupPlans(routed,{env,authorized:adminAuthorized(routed,env("CALVREN_ADMIN_TOKEN"))});
     if(path.startsWith("/api/conversion/")||(path==="/api/leads"&&request.method==="POST"))return handleConversion(routed,deps);
     if(path==="/api/feedback"){
       if(!adminAuthorized(routed,env("CALVREN_ADMIN_TOKEN")))return json({error:"Operator authentication required."},401);
