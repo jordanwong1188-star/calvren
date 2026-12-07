@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { Buffer } from "node:buffer";
+import { stripeSubscriptionCurrent } from "./automation-hub.mjs";
 import { adminAuthorized } from "../netlify/lib/conversion-api.mjs";
 
 type Env=(key:string)=>string|undefined;
@@ -45,17 +46,17 @@ async function activeClient(env:Env,id:string):Promise<Row|null>{
 }
 async function approvedPaidClient(env:Env,id:string):Promise<boolean>{
   if(!await activeClient(env,id))return false;
-  const member=await selectOne(env,"calvren_billing_memberships",{client_id:"eq."+id,select:"auth_user_id,subscription_status,current_period_end,stripe_price_id"});
+  const member=await selectOne(env,"calvren_billing_memberships",{client_id:"eq."+id,select:"auth_user_id,subscription_status,current_period_end,stripe_price_id,stripe_customer_id,stripe_subscription_id"});
   if(!member||!["active","trialing"].includes(member.subscription_status)||!member.stripe_price_id)return false;
   // Explicit receptionist price entitlement only; paying for another Calvren plan does not authorize voice charges.
   const allowed=(env("RETELL_RECEPTIONIST_PRICE_IDS")||"").split(",").map(value=>value.trim()).filter(value=>/^price_[a-zA-Z0-9]+$/.test(value));
   if(!allowed.includes(member.stripe_price_id))return false;
-  if(member.current_period_end&&Date.parse(member.current_period_end)<=Date.now())return false;
+  if(typeof member.current_period_end!=="string"||!(Date.parse(member.current_period_end)>Date.now()))return false;
   const onboard=await selectOne(env,"calvren_onboarding",{
-    auth_user_id:"eq."+member.auth_user_id,select:"status,scope_approved_at,approved_scope"
+    auth_user_id:"eq."+member.auth_user_id,select:"status,scope_approved_at,approved_scope,launch_scope"
   });
   return !!onboard&&["approved","live"].includes(onboard.status)&&!!onboard.scope_approved_at&&
-    typeof onboard.approved_scope==="string"&&!!onboard.approved_scope.trim();
+    typeof onboard.approved_scope==="string"&&!!onboard.approved_scope.trim()&&onboard.approved_scope===onboard.launch_scope&&await stripeSubscriptionCurrent(env,member);
 }
 async function readConfig(env:Env,filters:Record<string,string>):Promise<Row|null>{
   return selectOne(env,"calvren_receptionist_configs",{

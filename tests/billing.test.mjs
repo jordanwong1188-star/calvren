@@ -441,7 +441,7 @@ test("public billing offers quote URL without exposing receptionist prices",asyn
   assert.ok(!f.calls.some(c=>c.url.endsWith("/prices/price_receptionistsetup515")));
 });
 test("verified receptionist payment grants setup entitlement without claiming voice activation",async()=>{
-  const f=fixture({member:{auth_user_id:userId,stripe_customer_id:customerId,stripe_subscription_id:subId,stripe_price_id:"price_1UcywrQ9mewkKyl5NAYObAFI",subscription_status:"active",client_id:"business_fixture",welcome_email_sent_at:"2026-11-17"}});
+  const f=fixture({member:{auth_user_id:userId,stripe_customer_id:customerId,stripe_subscription_id:subId,stripe_price_id:"price_1UcywrQ9mewkKyl5NAYObAFI",subscription_status:"active",current_period_end:"2030-01-01T00:00:00Z",client_id:"business_fixture",welcome_email_sent_at:"2026-11-17"}});
   f.deps.env=name=>name==="STRIPE_SECRET_KEY"?"sk_live_fixture123":env(name);
   const body=await (await handleBilling(f.req("me","GET",true),f.deps)).json();
   assert.equal(body.plan,"receptionist");assert.equal(body.paid,true);assert.equal(body.activation,"pending");
@@ -485,4 +485,14 @@ test("delayed cancellation of replaced subscription cannot revoke replacement",a
  const event=signedPayload({id:"evt_old",livemode:false,type:"customer.subscription.deleted",data:{object:{id:subId,metadata:{auth_user_id:userId}}}});
  const result=await handleBilling(f.req("webhook","POST",false,{headers:{"Stripe-Signature":event.header},body:event.raw}),f.deps);
  assert.equal(result.status,200);assert.equal(f.saved.length,0);
+});
+
+test("past due subscribers must recover billing instead of creating a duplicate subscription",async()=>{
+ const f=fixture({member:{stripe_subscription_id:subId,stripe_customer_id:customerId,stripe_price_id:priceId,subscription_status:"past_due"}});
+ const response=await handleBilling(f.req("checkout","POST",true),f.deps);
+ assert.equal(response.status,409);assert.ok(!f.calls.some(x=>x.url.endsWith("/checkout/sessions")));
+});
+test("missing paid period never grants dashboard access",async()=>{
+ const f=fixture({member:{stripe_price_id:priceId,subscription_status:"active",current_period_end:null}});
+ const response=await handleBilling(f.req("me","GET",true),f.deps);assert.equal((await response.json()).paid,false);
 });

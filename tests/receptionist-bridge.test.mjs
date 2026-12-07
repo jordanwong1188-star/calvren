@@ -13,6 +13,8 @@ const code=source.replace('import { adminAuthorized } from "../netlify/lib/conve
   'const adminAuthorized = (request, expected) => expected?.length>=32 && request.headers.get("authorization")==="Bearer "+expected;');
 const js=ts.transpileModule(code,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText;
 await writeFile(join(dir,"receptionist.mjs"),js);
+const hub=await readFile(new URL("../server/automation-hub.mts",import.meta.url),"utf8");
+await writeFile(join(dir,"automation-hub.mjs"),ts.transpileModule(hub,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText);
 const {verifyRetellSignature,handleReceptionist}=await import(pathToFileURL(join(dir,"receptionist.mjs")).href);
 test.after(()=>rm(dir,{recursive:true,force:true}));
 const admin="test-calvren-owner-token-with-thirty-two-chars";
@@ -20,7 +22,7 @@ const secret="test-retell-webhook-signing-key";
 const env=key=>({
   SUPABASE_URL:"https://test.supabase.co",
   SUPABASE_SECRET_KEY:"sb_secret_fixture",
-  CALVREN_ADMIN_TOKEN:admin,RETELL_WEBHOOK_KEY:secret
+  CALVREN_ADMIN_TOKEN:admin,RETELL_WEBHOOK_KEY:secret,STRIPE_SECRET_KEY:"sk_live_fixture"
 })[key];
 const sign=body=>{const stamp=Date.now();return 'v='+stamp+',d='+createHmac("sha256",secret).update(body+stamp).digest("hex");};
 const request=(path,body,signature=true)=>new Request("https://calvren.ca"+path,{
@@ -143,11 +145,12 @@ test("Callback tool records an approved paid voice client and never sends commun
     if(path.includes("calvren_clients"))return Response.json([{config:{mode:"live",active:true}}]);
     if(path.includes("calvren_billing_memberships"))return Response.json([{
       auth_user_id:"5aafe427-dffc-429c-8a9b-1347f6b2ee4e",subscription_status:"active",
-      current_period_end:"2030-01-01T00:00:00Z",stripe_price_id:"price_receptionist1"
+      current_period_end:"2030-01-01T00:00:00Z",stripe_price_id:"price_receptionist1",stripe_customer_id:"cus_fixture",stripe_subscription_id:"sub_fixture"
     }]);
     if(path.includes("calvren_onboarding"))return Response.json([{
-      status:"approved",scope_approved_at:"2026-11-22T00:00:00Z",approved_scope:"Voice callback intake"
+      status:"approved",scope_approved_at:"2026-11-22T00:00:00Z",approved_scope:"Voice callback intake",launch_scope:"Voice callback intake"
     }]);
+    if(path==="https://api.stripe.com/v1/subscriptions/sub_fixture")return Response.json({id:"sub_fixture",customer:"cus_fixture",livemode:true,status:"active",items:{data:[{price:{id:"price_receptionist1"},current_period_end:2051222400}]}});
     if(path.includes("rpc/calvren_receptionist_capture_lead"))return Response.json(null);
     throw new Error("Unexpected URL "+path);
   };
