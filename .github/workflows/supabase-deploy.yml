@@ -7,6 +7,7 @@ on:
     branches: [main]
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: calvren-supabase-deploy
   cancel-in-progress: false
@@ -14,11 +15,29 @@ jobs:
   deploy:
     if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment: production
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Require successful push CI for the exact release commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          release_sha="$(git rev-parse HEAD)"
+          if [ "$release_sha" != "$(git ls-remote origin refs/heads/main | cut -f1)" ]; then
+            echo "::error::Release commit is no longer main."
+            exit 1
+          fi
+          gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/check.yml/runs" \
+            -f head_sha="$release_sha" -f branch=main -f event=push -F per_page=100 \
+            | jq -e --arg sha "$release_sha" --arg repo "$GITHUB_REPOSITORY" '
+                [.workflow_runs[] | select(.head_sha == $sha and .head_branch == "main" and .event == "push" and .head_repository.full_name == $repo)]
+                | sort_by(.created_at) | last
+                | .status == "completed" and .conclusion == "success"
+              ' >/dev/null
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
