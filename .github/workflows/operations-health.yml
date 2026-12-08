@@ -13,11 +13,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
+      - uses: actions/checkout@v4
       - name: Check backend reachability, optionally review private delivery counts
         env:
           CALVREN_CRON_TOKEN: ${{ secrets.CALVREN_CRON_TOKEN }}
         run: |
           node --input-type=module <<'NODE'
+          import { assertPrivateOperationsHealthy } from "./scripts/operations-health.mjs";
           const origin="https://calvren.ca";
           const response=await fetch(origin+"/api/health",{
             method:"GET",headers:{Accept:"application/json"},
@@ -42,6 +44,5 @@ jobs:
           console.log("PRIVATE_DELIVERY_STATUS",JSON.stringify({failed_7d:data.failed_deliveries_7d,
             unknown_7d:data.unknown_deliveries_7d,handoffs_pending:data.human_handoffs_pending,
             followups_health:data.followups_health,hub_health:data.hub_health}));
-          if(data.delivery_alert||data.followups_health==="failed"||data.hub_health==="failed")
-            throw Error("Recorded delivery failure or scheduler execution failure requires owner review.");
+          assertPrivateOperationsHealthy(data);
           NODE

@@ -6,7 +6,7 @@
 - The owner dashboard includes aggregate counts of failed/unknown sends (last seven days), linked paid clients, client handoffs needing review and onboarding progress.
 - Supabase's native signed cron (stored in Vault) is the production scheduler. A new server-only execution heartbeat records when the backend *actually* ran, whether it succeeded and aggregate counts. The owner workspace shows recent-success or overdue states without exposing customer data.
 - The duplicate GitHub customer-sending schedules are disabled to avoid redundant dispatches; their workflows remain available only for deliberate manual fallback. An unconfigured token causes a manual run to fail rather than show a false success.
-- GitHub's two-hour monitor tests the public API without a secret. If the optional CALVREN_CRON_TOKEN is configured, it also reads protected delivery counts and reports recorded failures. No automatic resend occurs for uncertain deliveries.
+- GitHub's two-hour monitor tests the public API without a secret. If the optional CALVREN_CRON_TOKEN is configured, it also reads protected delivery counts and reports recorded failures, missing or overdue scheduler execution heartbeats. A successful public API check alone does not establish scheduler health. No automatic resend occurs for uncertain deliveries.
 - Client dashboard distinguishes subscription, onboarding and live automation status.
 - Fixes stale payment verification and retired links.
 
