@@ -210,6 +210,20 @@ export async function checkConversionOperator(page, url = baseUrl) {
   let resolveKeySeen;
   const keySeen = new Promise(resolve => { resolveKeySeen = resolve; });
   page.on("pageerror", error => failures.push(error.message));
+  // The operator connects to three protected API namespaces. All must be
+  // synthetic: an actual production 401 with the fake token disconnects the UI.
+  for(const [pattern,data] of [
+    ["**/api/onboarding/admin",{records:[],limit:100}],
+    ["**/api/receptionist/configs",{configs:[],retell_webhook_key_configured:false}]
+  ]){
+    await page.route(pattern,async route=>{
+      const request=route.request();
+      requests.push({url:request.url(),method:request.method(),authorization:request.headers().authorization});
+      const authorized=!rejectAccess&&request.headers().authorization==="Bearer "+fakeToken;
+      assert.equal(request.method(),"GET");
+      await route.fulfill({status:authorized?200:401,contentType:"application/json",body:JSON.stringify(authorized?data:{error:"Operator access was refused."})});
+    });
+  }
   await page.route("**/api/conversion/**", async route => {
     const request = route.request();
     requests.push({url:request.url(),method:request.method(),authorization:request.headers().authorization});
@@ -252,6 +266,7 @@ export async function checkConversionOperator(page, url = baseUrl) {
   assert.equal(await page.locator("#operator-workspace").isVisible(), false);
   await page.locator("#operator-token").fill(fakeToken);
   await page.locator("#operator-auth button[type=submit]").click();
+  await page.waitForFunction(()=>document.getElementById("desk-status").textContent.includes("Onboarding loaded.")&&document.getElementById("desk-status").textContent.includes("Retell configurations loaded."));
   await page.locator('[data-desk-view="leads"]').click();
   await page.locator(".operator-lead-button").waitFor();
   assert.equal(await page.locator("#operator-token").inputValue(), "");

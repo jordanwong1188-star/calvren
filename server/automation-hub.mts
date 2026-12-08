@@ -28,7 +28,7 @@ async function query(env:Env,path:string,options:{method?:string;body?:unknown;i
 }
 const qp=(table:string,fields:Record<string,string>)=>table+"?"+new URLSearchParams(fields);
 const active=(member:Member)=>["active","trialing"].includes(member.subscription_status)&&
-  (!member.current_period_end||new Date(member.current_period_end).getTime()>Date.now());
+  (typeof member.current_period_end==="string"&&Date.parse(member.current_period_end)>Date.now());
 // Keep these verified live Stripe IDs in sync with server/billing.mts.
 // Include historical subscription IDs so existing subscribers retain their tier.
 // A receptionist-only subscription never grants Growth/Pro automation permissions.
@@ -258,6 +258,12 @@ export async function handleAutomationHub(request:Request,deps:HubDependencies):
           if(!/^AC[0-9a-f]{32}$/i.test(account)||!pass||!/^\+[1-9]\d{7,14}$/.test(from))
             throw Error("Provider not configured.");
           const origin=new URL(deps.env("CALVREN_PUBLIC_URL")||"https://calvren.ca").origin;
+          if(!await stillEntitled(deps.env,deps.member!,"pro",deps.fetch)){
+            record.status="failed";
+            await query(deps.env,qp("calvren_messages",{id:"eq."+outboundId,client_id:"eq."+clientId}),{method:"PATCH",body:{data:record},fetcher:deps.fetch});
+            await closeDelivery(deps.env,delivery.id,"failed","","subscription_ineligible",deps.fetch);
+            return json({error:"Subscription eligibility could not be verified. No SMS was sent."},403);
+          }
           const send=await (deps.fetch||fetch)("https://api.twilio.com/2010-04-01/Accounts/"+account+"/Messages.json",{
             method:"POST",headers:{Authorization:"Basic "+Buffer.from(account+":"+pass).toString("base64"),
               "Content-Type":"application/x-www-form-urlencoded"},
@@ -390,22 +396,42 @@ export async function unsubscribeReview(request:Request,env:Env,fetcher?:typeof 
     return json({ok:true,message:"You will not receive more Calvren review-request emails for this business."});
   }catch{return json({error:"Unable to save opt-out request."},503);}
 }
+// Verify with Stripe immediately before new billable work, including if a webhook is delayed.
+export async function stripeSubscriptionCurrent(env:Env,member:Member,fetcher?:typeof fetch):Promise<boolean>{
+  if(!active(member))return false;
+  const key=env("STRIPE_SECRET_KEY")||"";
+  if(!/^(sk|rk)_live_/.test(key))return false;
+  const sub=member.stripe_subscription_id,customer=member.stripe_customer_id,price=member.stripe_price_id;
+  if(!/^sub_[a-zA-Z0-9]+$/.test(sub||"")||!/^cus_[a-zA-Z0-9]+$/.test(customer||"")||!/^price_[a-zA-Z0-9]+$/.test(price||""))return false;
+  try{
+    const response=await (fetcher||fetch)("https://api.stripe.com/v1/subscriptions/"+encodeURIComponent(sub),{
+      headers:{Authorization:"Bearer "+key,"Stripe-Version":"2025-03-31.basil"},signal:AbortSignal.timeout(5000),redirect:"error"});
+    if(!response.ok)return false;
+    const current=await response.json();
+    if(current.id!==sub||current.customer!==customer||current.livemode!==true||
+      !["active","trialing"].includes(current.status)||current.pause_collection)return false;
+    const item=Array.isArray(current.items?.data)?current.items.data.find((i:Row)=>i?.price?.id===price):null;
+    const expires=item?.current_period_end??current.current_period_end;
+    return !!item&&Number.isSafeInteger(expires)&&expires*1000>Date.now();
+  }catch{return false;}
+}
 // A fresh check before every live provider call, not just a UI check or a scheduler snapshot.
 export async function liveConversionEntitled(env:Env,clientId:string,fetcher?:typeof fetch):Promise<boolean>{
   if(!safeId.test(clientId)||! /^(sk|rk)_live_/.test(env("STRIPE_SECRET_KEY")||""))return false;
   const members=await query(env,qp("calvren_billing_memberships",{
-    client_id:"eq."+clientId,select:"auth_user_id,client_id,stripe_price_id,subscription_status,current_period_end",limit:"2"
+    client_id:"eq."+clientId,select:"auth_user_id,client_id,stripe_customer_id,stripe_subscription_id,stripe_price_id,subscription_status,current_period_end",limit:"2"
   }),{fetcher});
   if(members.length!==1)return false;
   const m=members[0];
-  return !!memberPlan(env,m)&&await onboarded(env,m.auth_user_id,fetcher)&&await clientLive(env,clientId,fetcher);
+  return !!memberPlan(env,m)&&await onboarded(env,m.auth_user_id,fetcher)&&await clientLive(env,clientId,fetcher)&&await stripeSubscriptionCurrent(env,m,fetcher);
 }
 async function stillEntitled(env:Env,member:Member,plan:Plan,fetcher?:typeof fetch):Promise<boolean>{
   const rows=await query(env,qp("calvren_billing_memberships",{
-    client_id:"eq."+member.client_id,select:"auth_user_id,client_id,stripe_price_id,subscription_status,current_period_end",limit:"2"
+    client_id:"eq."+member.client_id,select:"auth_user_id,client_id,stripe_customer_id,stripe_subscription_id,stripe_price_id,subscription_status,current_period_end",limit:"2"
   }),{fetcher});
   return rows.length===1&&rows[0].auth_user_id===member.auth_user_id&&memberPlan(env,rows[0])===plan&&
-    approved(plan)&&await onboarded(env,member.auth_user_id,fetcher)&&await clientLive(env,member.client_id,fetcher);
+    approved(plan)&&await onboarded(env,member.auth_user_id,fetcher)&&await clientLive(env,member.client_id,fetcher)&&
+    (/^(sk|rk)_live_/.test(env("STRIPE_SECRET_KEY")||"")?await stripeSubscriptionCurrent(env,rows[0],fetcher):env("CALVREN_DATA_ENV")!=="production");
 }
 export async function entitledGrowthClients(env:Env,fetcher?:typeof fetch):Promise<Set<string>>{
   const allowed=new Set<string>();

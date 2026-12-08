@@ -19,7 +19,8 @@ const old=new Date(Date.now()-72*3600000).toISOString();
 function fixture({plan="growth",consent=true,live=true,settings={}}={}){
   const events=[],deliveries=new Map();
   const member={auth_user_id:uid,client_id:clientId,stripe_price_id:plan==="pro"?"price_pro":plan==="starter"?"price_starter":"price_growth",
-    subscription_status:"active",current_period_end:"2035-01-01T00:00:00Z"};
+    stripe_customer_id:"cus_fixture",stripe_subscription_id:"sub_fixture",subscription_status:"active",current_period_end:"2035-01-01T00:00:00Z"};
+  const stripeState={status:"active",pause_collection:null,livemode:true};
   const opts={client_id:clientId,review_url:"https://g.page/r/example/review",
     review_enabled:false,report_enabled:false,pro_alert_enabled:false,integration_enabled:false,...settings};
   const lead={id:leadId,client_id:clientId,name:"Consent Test",email:"someone@example.com",
@@ -28,6 +29,7 @@ function fixture({plan="growth",consent=true,live=true,settings={}}={}){
   const fetcher=async (url,init={})=>{
     const u=new URL(url);events.push({url,init});
     const send=rows=>Response.json(rows);
+    if(u.hostname==="api.stripe.com"&&u.pathname==="/v1/subscriptions/sub_fixture")return send({id:"sub_fixture",customer:"cus_fixture",...stripeState,items:{data:[{price:{id:member.stripe_price_id},current_period_end:2051222400}]}});
     if(u.pathname==="/rest/v1/calvren_billing_memberships")return send([member]);
     if(u.pathname==="/rest/v1/calvren_onboarding")return send([{
       status:live?"live":"testing",scope_approved_at:"2026-10-01",launch_scope:"Approved",
@@ -80,7 +82,7 @@ function fixture({plan="growth",consent=true,live=true,settings={}}={}){
   const req=(path,method="GET",data)=>new Request("https://calvren.pages.dev/api/billing/hub/"+path,{
     method, ...(data?{headers:{"Content-Type":"application/json"},body:JSON.stringify(data)}:{})
   });
-  return {deps,events,req,env,fetcher,lead,member,deliveries};
+  return {deps,events,req,env,fetcher,lead,member,deliveries,stripeState};
 }
 test("Starter is forbidden from Growth/Pro module routes without a database read",async()=>{
   const f=fixture({plan:"starter"});
@@ -252,4 +254,19 @@ test("live provider eligibility rejects unpaid and unapproved accounts and test 
  assert.equal(await liveConversionEntitled(f.env,clientId,f.fetcher),false);
  const pending=fixture({live:false});pending.member.stripe_price_id=f.member.stripe_price_id;
  assert.equal(await liveConversionEntitled(liveEnv,clientId,pending.fetcher),false);
+});
+
+test("missed cancellation webhook, collection pause and Stripe outage fail closed",async()=>{
+ const f=fixture({plan:"growth",settings:{review_enabled:true}});f.member.stripe_price_id="price_1UbeD6Q9mewkKyl5iEgpMMQm";
+ const liveEnv=name=>name==="STRIPE_SECRET_KEY"?"sk_live_fixture":f.env(name);
+ assert.equal(await liveConversionEntitled(liveEnv,clientId,f.fetcher),true);
+ f.stripeState.status="canceled";
+ assert.equal(await liveConversionEntitled(liveEnv,clientId,f.fetcher),false);
+ assert.equal((await processAutomationCron(liveEnv,f.fetcher)).review,0);
+ assert.equal(f.events.some(x=>x.url==="https://api.resend.com/emails"),false);
+ f.stripeState.status="active";f.stripeState.pause_collection={behavior:"void"};
+ assert.equal(await liveConversionEntitled(liveEnv,clientId,f.fetcher),false);
+ f.stripeState.pause_collection=null;
+ assert.equal(await liveConversionEntitled(liveEnv,clientId,async(url,init)=>String(url).includes("api.stripe.com")?Response.json({}, {status:503}):f.fetcher(url,init)),false);
+ f.member.current_period_end=null;assert.equal(await liveConversionEntitled(liveEnv,clientId,f.fetcher),false);
 });

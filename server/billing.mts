@@ -151,7 +151,7 @@ async function stripe(deps:BillingDependencies,path:string,body?:URLSearchParams
   return data as ObjectRow;
 }
 const paid=(m:ObjectRow|null)=>!!m&&["active","trialing"].includes(m.subscription_status)
-  &&(!m.current_period_end||new Date(m.current_period_end).getTime()>Date.now());
+  &&(typeof m.current_period_end==="string"&&Date.parse(m.current_period_end)>Date.now());
 async function publicConfig(deps:BillingDependencies){
   const visible={
     starter:{label:"Starter",amount:27500,setup_amount:15000,first_payment:42500,ready:false,checkout:"subscription"},
@@ -264,14 +264,15 @@ async function webhook(request:Request,deps:BillingDependencies){
   const allowedPrice=matched?.price?.id;
   // Cancellations still revoke the existing membership even when Stripe removed its items.
   const terminal=["canceled","unpaid","past_due","paused","incomplete_expired","incomplete"].includes(current.status);
-  const effectivePrice=allowedPrice||(terminal&&previous?.stripe_subscription_id===subId?previous.stripe_price_id:null);
+  // If the existing Stripe subscription no longer has a recognized price or collection is paused, revoke access.
+  const effectivePrice=allowedPrice||(previous?.stripe_subscription_id===subId?previous.stripe_price_id:null);
   if(!stripeId(effectivePrice,"price"))return json({ok:true,ignored:true});
   if(current.metadata?.auth_user_id&&current.metadata.auth_user_id!==userId)return json({error:"Subscription owner mismatch."},409);
   if(!stripeId(current.customer,"cus")||!stripeId(current.id,"sub"))return json({error:"Invalid subscription."},400);
   const expire=items.find((item:ObjectRow)=>item.price?.id===effectivePrice)?.current_period_end||current.current_period_end||null;
   const rows=await queryDb(deps,"calvren_billing_memberships?on_conflict=auth_user_id","POST",{
     auth_user_id:userId,stripe_customer_id:current.customer,stripe_subscription_id:current.id,
-    stripe_price_id:effectivePrice,subscription_status:current.status,
+    stripe_price_id:effectivePrice,subscription_status:terminal?current.status:(!allowedPrice||current.pause_collection?"paused":current.status),
     current_period_end:Number.isInteger(expire)?new Date(expire*1000).toISOString():null,
     updated_at:new Date().toISOString()
   });
@@ -340,6 +341,7 @@ export async function handleBilling(request:Request,deps:BillingDependencies):Pr
       if(!stripeId(selectedSetup,"price"))return json({error:"Setup price is unavailable."},503);
       const verifiedSetup=await stripe(deps,"prices/"+encodeURIComponent(selectedSetup));
       if(!validSetup(verifiedSetup,selectedSetup,planSetupAmount(plan)))return json({error:"Setup price is unavailable."},503);
+      if(existing?.stripe_subscription_id&&!["canceled","incomplete_expired"].includes(existing.subscription_status))return json({error:"Manage your existing subscription or update its payment method in your billing portal before starting another."},409);
       if(paid(existing))return json({error:"Your subscription is already active. Open your client dashboard."},409);
       if(deps.repository){
         const key=createHash("sha256").update("billing-checkout:"+user.id).digest("hex");
