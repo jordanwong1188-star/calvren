@@ -496,3 +496,67 @@ test("missing paid period never grants dashboard access",async()=>{
  const f=fixture({member:{stripe_price_id:priceId,subscription_status:"active",current_period_end:null}});
  const response=await handleBilling(f.req("me","GET",true),f.deps);assert.equal((await response.json()).paid,false);
 });
+
+/* Stateful, isolated fixture: no requests to real Stripe, Supabase or Resend. */
+function welcomeLifecycle({mailFailures=0,confirmed=true,subscriptionStatus="active"}={}){
+ const f=fixture({subscriptionStatus}),base=f.deps.fetch,mail=[],writes=[];
+ let member=null;
+ f.deps.env=name=>({RESEND_API_KEY:"re_synthetic_fixture",NOTIFICATION_FROM_EMAIL:"hello@example.com"}[name]||env(name));
+ f.deps.fetch=async(url,init={})=>{
+   const u=new URL(url),method=init.method||"GET";
+   if(u.pathname==="/rest/v1/calvren_billing_memberships"){
+     if(method==="POST"||method==="PATCH"){
+       const data=JSON.parse(init.body);
+       assert.equal(method==="PATCH"?u.searchParams.get("auth_user_id"):"eq."+data.auth_user_id,"eq."+userId);
+       member={...member,...data};writes.push({method,data});
+       return Response.json([member]);
+     }
+     return Response.json(member?[member]:[]);
+   }
+   if(u.pathname==="/auth/v1/admin/users/"+userId){
+     return Response.json({id:userId,email:"client@example.com",email_confirmed_at:confirmed?"2026-10-13T00:00:00Z":null});
+   }
+   if(url==="https://api.resend.com/emails"){
+     mail.push({headers:init.headers,body:JSON.parse(init.body)});
+     assert.ok(member&&member.subscription_status==="active","Persist verified membership before sending");
+     if(mail.length<=mailFailures)return Response.json({error:"fixture failure"},{status:503});
+     return Response.json({id:"fixture_email"});
+   }
+   return base(url,init);
+ };
+ const webhook=async()=>{const e=signedPayload({id:"evt_welcome_fixture",livemode:false,type:"checkout.session.completed",data:{object:{mode:"subscription",payment_status:"paid",subscription:subId,client_reference_id:userId}}});return handleBilling(f.req("webhook","POST",false,{headers:{"Stripe-Signature":e.header},body:e.raw}),f.deps);};
+ return {f,mail,writes,webhook};
+}
+test("verified payment automatically sends secure onboarding email once across duplicate webhooks and login",async()=>{
+ const x=welcomeLifecycle();
+ assert.equal((await x.webhook()).status,200);
+ assert.equal(x.mail.length,1);
+ assert.deepEqual(x.mail[0].body.to,["client@example.com"]);
+ assert.match(x.mail[0].body.subject,/Welcome to Calvren/);
+ assert.match(x.mail[0].body.html,/https:\/\/calvren\.pages\.dev\/onboarding\.html/);
+ assert.equal(x.mail[0].headers["Idempotency-Key"],"calvren-welcome-"+userId);
+ assert.ok(x.writes.some(w=>w.method==="PATCH"&&w.data.welcome_email_sent_at));
+ assert.equal((await x.webhook()).status,200);
+ assert.equal((await handleBilling(x.f.req("me","GET",true),x.f.deps)).status,200);
+ assert.equal(x.mail.length,1);
+});
+test("failed welcome delivery remains retryable and is recorded only after provider success",async()=>{
+ const x=welcomeLifecycle({mailFailures:1});
+ assert.equal((await x.webhook()).status,200);
+ assert.equal(x.mail.length,1);
+ assert.equal(x.writes.some(w=>w.method==="PATCH"),false);
+ assert.equal((await handleBilling(x.f.req("me","GET",true),x.f.deps)).status,200);
+ assert.equal(x.mail.length,2);
+ assert.equal(x.mail[0].headers["Idempotency-Key"],x.mail[1].headers["Idempotency-Key"]);
+ assert.ok(x.writes.some(w=>w.method==="PATCH"&&w.data.welcome_email_sent_at));
+ assert.equal((await handleBilling(x.f.req("me","GET",true),x.f.deps)).status,200);
+ assert.equal(x.mail.length,2);
+});
+test("unverified email or unpaid subscription cannot send welcome mail from signed checkout",async()=>{
+ for(const opts of [{confirmed:false},{subscriptionStatus:"past_due"}]){
+   const x=welcomeLifecycle(opts);
+   assert.equal((await x.webhook()).status,200);
+   assert.equal(x.mail.length,0);
+   assert.equal(x.writes.some(w=>w.method==="PATCH"),false);
+ }
+});
