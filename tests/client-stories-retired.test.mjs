@@ -20,7 +20,7 @@ test("retired client stories are absent from the site and sitemap",()=>{
   const ratings=home.match(/<section id="reviews"[\s\S]*?<\/section>/)?.[0];
   assert.ok(ratings,"Keep the updated ratings section");
   const other=home.replace(ratings,"");
-  for(const name of ["ShineBros","ClearCraft"])assert.ok(!other.includes(name),"Business names should only appear in the ratings section");
+  for(const name of ["ShineBros","ClearCraft","Evergreen Property Care"])assert.ok(!other.includes(name),"Business names should only appear in the ratings section");
   for(const id of ["solutions","demo","pricing"])
     assert.ok(home.includes('id="'+id+'"'),"Useful homepage section missing: "+id);
   assert.ok(!read("sitemap.xml").includes("case-studies"),"Remove story URL from search sitemap");
@@ -39,7 +39,9 @@ test("named feedback preserves supplied ratings and clearly labels illustrative 
   assert.match(ratings,/Jacob Cho[\s\S]*?ShineBros[\s\S]*?Window cleaning/);
   assert.match(ratings,/Jonathan Foster[\s\S]*?ClearCraft[\s\S]*?Automotive detailing/);
   assert.equal((ratings.match(/aria-label="5 out of 5 stars"/g)||[]).length,2);
-  assert.equal((ratings.match(/>Example workflow</g)||[]).length,2);
+  assert.match(ratings,/Evergreen Property Care[\s\S]*?Property maintenance/);
+  assert.equal((ratings.match(/aria-label="4\.5 out of 5 stars"/g)||[]).length,1);
+  assert.equal((ratings.match(/>Example workflow</g)||[]).length,3);
   assert.match(ratings,/not customer quotes or reported project results/);
   assert.doesNotMatch(ratings,/<blockquote|itemprop="reviewBody"|data-verified/);
 });
