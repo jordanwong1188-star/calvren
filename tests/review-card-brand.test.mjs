@@ -15,7 +15,8 @@ test("review cards use three distinct decorative illustrations and one shared fo
   assert.ok(cards[0].includes("ShineBros"));
   assert.ok(cards[1].includes("ClearCraft"));
   assert.ok(cards[2].includes("Evergreen Property Care"));
-  assert.ok(cards[2].includes("4.5/5") && cards[2].includes("Pending confirmation"));
+  assert.ok(cards[2].includes("4.5/5") && cards[2].includes('aria-label="4.5 out of 5 stars"'));
+  assert.ok(!cards[2].includes("Pending confirmation"));
   assert.ok(!/ShinerBros/i.test(section));
   assert.ok(section.includes("not official company logos"));
   assert.ok(section.includes("not customer quotes or reported project results"));
