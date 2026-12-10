@@ -23,12 +23,14 @@ function resetCaptcha(){captchaToken="";if(captchaWidget!==null&&window.turnstil
 function showVerification(email){
   if($("verify-email"))$("verify-email").value=email;
   selectAuthView("verify");
-  notice("Check your inbox for your Calvren confirmation email. If you already have an account, sign in or reset your password.");
+  notice("If confirmation is required, check your inbox and spam folder. You can request another email below. If you already have an account, sign in or reset your password.");
 }
 function friendlyAuthError(error){
   const message=error?.message||"Please try again.";
   if(error?.status===429||/rate limit|only request this after|too many requests/i.test(message))
     return "Too many emails requested. Wait a minute before trying again.";
+  if(error?.code==="over_email_send_rate_limit")return "Too many emails requested. Wait before trying again.";
+  if(error?.code==="email_address_not_authorized"||/error sending.*email|smtp|email provider/i.test(message))return "The email service could not complete your request. Try again later or contact Calvren support.";
   if(/invalid login credentials/i.test(message))
     return "Email or password isn't correct. If you've already registered, try Forgot password instead of creating another account.";
   return message;
@@ -362,8 +364,8 @@ $("client-reset")?.addEventListener("submit",async event=>{
     const {error}=await supabase.auth.resetPasswordForEmail($("reset-email").value.trim().toLowerCase(),
       {redirectTo:clientRedirectUrl,...captchaOptions()});
     if(error)throw error;
-    notice("If an account exists for that address, a secure password reset link will arrive shortly.");
-  }catch(e){notice(e.message||"Unable to request a reset.",true);}
+    notice("Password reset requested. If an eligible account exists, check your inbox and spam folder. Delivery is not confirmed.");
+  }catch(e){notice(friendlyAuthError(e),true);}
   finally{button.disabled=false;resetCaptcha();}
 });
 $("client-legacy")?.addEventListener("submit",async event=>{
@@ -374,8 +376,8 @@ $("client-legacy")?.addEventListener("submit",async event=>{
       options:{emailRedirectTo:clientRedirectUrl,shouldCreateUser:false,...captchaOptions()}
     });
     if(error)throw error;
-    notice("If your existing account is eligible, your one-time sign-in link will arrive. Set a password after signing in.");
-  }catch(e){notice(e.message||"Unable to request your existing-account link.",true);}
+    notice("Sign-in link requested. If your existing account is eligible, check your inbox and spam folder. Set a password after signing in.");
+  }catch(e){notice(friendlyAuthError(e),true);}
   finally{button.disabled=false;resetCaptcha();}
 });
 $("client-password-toggle")?.addEventListener("click",()=>{
