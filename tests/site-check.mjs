@@ -319,7 +319,9 @@ try{
   assert.equal(await accountPage.locator("#client-verify").isVisible(),true,
     "Signup should show a clear confirmation step rather than silently returning to sign-in");
   assert.equal(await accountPage.locator("#verify-email").inputValue(),"new@example.com");
-  assert.match(await accountPage.locator("#client-notice").textContent(),/confirmation email/i);
+  assert.match(await accountPage.locator("#client-notice").textContent(),/If confirmation is required/i);
+  assert.match(await accountPage.locator("#client-notice").textContent(),/inbox and spam folder/i);
+  assert.doesNotMatch(await accountPage.locator("#client-notice").textContent(),/email (?:has been )?sent/i);
   await accountPage.locator("#client-verify button[type=submit]").click();
   await accountPage.waitForFunction(()=>globalThis.__calvrenAuthCalls?.some(x=>x.kind==="resend"));
   assert.match(await accountPage.locator("#client-notice").textContent(),/verification email requested/i);
