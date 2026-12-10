@@ -143,6 +143,7 @@ try{
     }
     if(request.method()==="POST"&&request.url()===site+"/"){
       archiveCount++;lastArchiveBody=request.postData()||"";
+      if(primaryStatus===0)return route.abort("failed");
       return route.fulfill({status:primaryStatus,contentType:"application/json",body:JSON.stringify(primaryStatus===201?{ok:true,id:"00000000-0000-4000-8000-000000000099"}:{error:"Synthetic backend outage"})});
     }
     return route.continue();
@@ -173,14 +174,22 @@ try{
     assert.equal(notificationCount,1,"Formspree is attempted once after a 503 backend response.");
     assert.equal(await form.locator('button[type="submit"]').isEnabled(),true);
     assert.match(await form.locator("[data-form-error]").textContent(),/Neither enquiry|couldn.t/);
-    if(i===0)providerStatus=200;else primaryStatus=201;
+    const firstKey=new URLSearchParams(lastArchiveBody).get("submission-key");
+    primaryStatus=0;
+    await form.locator('button[type="submit"]').click();
+    await form.locator("[data-form-error]").waitFor({state:"visible"});
+    assert.match(await form.locator("[data-form-error]").textContent(),/couldn.t confirm receipt/);
+    assert.equal(notificationCount,1,"Ambiguous network failure must not trigger a second delivery route.");
+    assert.equal(new URLSearchParams(lastArchiveBody).get("submission-key"),firstKey);
+    if(i===0){providerStatus=200;primaryStatus=503;}else primaryStatus=201;
     await form.locator('button[type="submit"]').click();
     await page.waitForURL(url=>normalisePath(url.pathname)===normalisePath(config.action));
-    assert.equal(archiveCount,2);
+    assert.equal(archiveCount,3);
     assert.equal(notificationCount,i===0?2:1,"The Formspree backup is unnecessary when Calvren accepts the enquiry.");
     const values=new URLSearchParams(lastArchiveBody);
     assert.equal(values.get("form-name"),config.formName);
     assert.equal(values.get("submission-key")?.length,36);
+    assert.equal(values.get("submission-key"),firstKey);
     assert.equal(values.get("website"),"");
     assert.equal(values.get("_gotcha"),"");
     assert.equal(values.get("phone"),"");

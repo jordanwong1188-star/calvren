@@ -87,7 +87,11 @@ document.querySelectorAll("[data-lead-form]").forEach(form=>{
       try{
         primary=await fetch("/",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded","Accept":"application/json"},
           body,signal:AbortSignal.timeout(9000),redirect:"error"});
-      }catch{primary=null;}
+      }catch{
+        // A lost response does not establish that the server failed to save.
+        // Keep the same submission key on retry rather than notifying twice.
+        throw Error("We couldn't confirm receipt. Please retry using this form, or contact us directly.");
+      }
       if(primary?.ok){
         const saved=await primary.json();
         if(saved?.ok!==true)throw Error("We couldn't confirm your enquiry was saved. Please try again.");
@@ -96,7 +100,9 @@ document.querySelectorAll("[data-lead-form]").forEach(form=>{
         throw Error(typeof problem.error==="string"?problem.error:"Please check your details and try again.");
       }else{
         // Formspree is the backup delivery route and retains the original submission.
-        const backup=await fetch(form.action,{method:"POST",body:new FormData(form),
+        const backupBody=new FormData(form);
+        backupBody.set("submission-key",form.dataset.submissionKey);
+        const backup=await fetch(form.action,{method:"POST",body:backupBody,
           headers:{"Accept":"application/json"},signal:AbortSignal.timeout(12000)});
         if(!backup.ok)throw Error("Neither enquiry channel confirmed receipt.");
       }
