@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 const origin=process.env.CALVREN_TEST_SITE||"http://127.0.0.1:8080";
 const browser=await chromium.launch({headless:true});
 let record=null,saved=0,submitted=0,approved=0,unauthorizedApiCalls=0;
+let rejectNextSave=false;
 const errors=[];
 const sessionModule=withSession=>'export function createClient(){return {auth:{getSession:async()=>({data:{session:'+(
   withSession?'{access_token:"qa.verify.token"}':"null")+'},error:null})}}}';
@@ -27,6 +28,10 @@ try{
     }
     if(path!=="/api/onboarding")return reply({error:"Not found"},404);
     if(method==="GET")return reply({email:"qa@example.com",record});
+    if(rejectNextSave && method==="PUT"){
+      rejectNextSave=false;
+      return route.fulfill({status:200,contentType:"text/html",body:"<html>Service temporarily unavailable</html>"});
+    }
     if(method==="PUT"||method==="POST"){
       const value=request.postDataJSON();
       assert.ok(!Object.hasOwn(value,"auth_user_id"),"Never pass arbitrary identity from browser.");
@@ -59,6 +64,14 @@ try{
   await page.locator("#next-btn").click();
   assert.equal(await page.locator("#step-indicator").textContent(),"STEP 1 OF 4");
   await page.locator("#website").fill("https://example.com");
+  const savesBeforeFailure=saved;
+  rejectNextSave=true;
+  await page.locator("#next-btn").click();
+  await page.getByText(/We could not confirm the result/).waitFor();
+  assert.equal(await page.locator("#step-indicator").textContent(),"STEP 1 OF 4");
+  assert.equal(await page.locator("#business_name").inputValue(),"North Shore Plumbing QA");
+  assert.equal(saved,savesBeforeFailure,"Invalid success responses must not advance or claim a saved draft.");
+  assert.equal(await page.locator("#next-btn").isEnabled(),true);
   await page.locator("#next-btn").click();
   await page.getByText("STEP 2 OF 4").waitFor();
   await page.locator("#services").fill("Drain repair, leak maintenance");

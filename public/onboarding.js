@@ -1,3 +1,4 @@
+import {requestJson} from "/request-json.js";
 const previewMode=/\/onboarding-preview(?:\.html)?$/.test(location.pathname);
 const previewKey="calvren-onboarding-preview-demo-v1";
 const sampleForm={
@@ -45,12 +46,12 @@ async function request(method="GET",body){
   const {data}=await supabase.auth.getSession();
   const token=data.session?.access_token;
   if(!token)throw Error("Please sign in again.");
-  const response=await fetch(method==="APPROVE"?"/api/onboarding/approve":"/api/onboarding",{
+  const result=await requestJson(method==="APPROVE"?"/api/onboarding/approve":"/api/onboarding",{
     method:method==="APPROVE"?"POST":method,headers:{Authorization:"Bearer "+token,Accept:"application/json",...(body?{"Content-Type":"application/json"}:{})},
     ...(body?{body:JSON.stringify(body)}:{}),credentials:"omit",cache:"no-store"
   });
-  const result=await response.json().catch(()=>({error:"The server returned an unexpected response."}));
-  if(!response.ok)throw Error(result.error||"Couldn't complete this request.");
+  if(!Object.hasOwn(result,"record") || (method!=="GET" && (!result.record || typeof result.record!=="object" || Array.isArray(result.record))))
+    throw Error("We could not confirm your saved details. Your entries are still on this page. Check your onboarding record before submitting again.");
   return result;
 }
 function collect(){
