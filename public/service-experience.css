@@ -1,0 +1,72 @@
+/* The service-desk identity follows visitors through enquiry and receptionist pages. */
+.simple-contact .contact-hero,.simple-receptionist .receptionist-hero{max-width:none;padding:64px max(24px,calc((100vw - 1144px)/2));background:#173b30;color:#f7f4e8;gap:clamp(28px,5vw,70px)}
+.simple-contact .contact-hero h1,.simple-receptionist .receptionist-hero h1{color:#f7f4e8;font-size:clamp(44px,5vw,70px);line-height:1.06;letter-spacing:-.04em}
+.simple-contact .contact-hero h1 em,.simple-receptionist .receptionist-hero h1 em{color:#d8e7ac}
+.simple-contact .contact-hero .eyebrow,.simple-receptionist .receptionist-hero-copy .eyebrow{color:#d8e7ac}
+.simple-contact .contact-hero .page-intro,.simple-receptionist .receptionist-hero-copy>p:not(.eyebrow){color:#d8e1d2;line-height:1.75;font-size:15px}
+.simple-receptionist .receptionist-hero-copy .text-link{color:#f7f4e8}
+.simple-contact .direct-contact-panel{background:#244a3d;border:1px solid #77936c;border-radius:14px;padding:28px;color:#f7f4e8;min-width:0}
+.simple-contact .direct-contact-panel .eyebrow{color:#d8e7ac}
+.simple-contact .contact-method{border-color:#77936c77;gap:14px}
+.simple-contact .contact-method strong{font-size:clamp(13px,1.4vw,18px);overflow-wrap:anywhere;color:#f7f4e8}
+.simple-contact .contact-method small,.simple-contact .contact-method span{color:#dae4cf}
+.simple-contact .contact-method-icon{display:grid;place-items:center;flex:0 0 38px;height:38px;border:1px solid #77936c;border-radius:50%;font-size:20px}
+.simple-contact .contact-section{background:#edf0e4;color:#173b30}
+.simple-contact .contact-grid{align-items:start;gap:clamp(28px,5vw,72px)}
+.enquiry-guide>p:not(.eyebrow){max-width:390px;color:#536352;font-size:15px;line-height:1.75}
+.enquiry-expectations{list-style:none;padding:0;margin:30px 0;display:grid;gap:22px}
+.enquiry-expectations li{display:flex;gap:14px;border-top:1px solid #bec9af;padding-top:18px}
+.enquiry-expectations li>span{font-size:11px;color:#7b4229;flex:0 0 25px;padding-top:3px}
+.enquiry-expectations strong{font-size:14px;font-weight:650}
+.enquiry-expectations p{font-size:13px;line-height:1.65;color:#536352;margin:6px 0 0}
+.simple-contact #project-form{min-width:0;background:#faf9f3;border:1px solid #c2cdb7;border-top:4px solid #a35a36;border-radius:12px;padding:clamp(20px,3vw,36px);box-shadow:0 18px 40px #173b3008}
+.simple-contact #project-form .eyebrow{font-size:10px;color:#536352;line-height:1.6;margin-bottom:10px}
+.simple-contact #project-form p:not(.form-error){color:#536352}
+.simple-contact #project-form label{color:#173b30;font-size:12px}
+.simple-contact #project-form :is(input:not([type=checkbox]),select,textarea){background:#fff;color:#173b30;border-color:#99ad92;border-radius:5px;font-size:14px;min-height:46px}
+.simple-contact #project-form ::placeholder{color:#62715c;opacity:1}
+.simple-contact #project-form .consent{align-items:start;line-height:1.6}
+.simple-contact #project-form .consent input{margin-top:4px;flex-shrink:0}
+.simple-contact #project-form .fine-print{font-size:11px;line-height:1.6}
+.enquiry-mode{display:grid;grid-template-columns:1fr 1fr;gap:5px;background:#e9eddf;padding:5px;border-radius:7px;margin-bottom:25px}
+.enquiry-mode button{padding:10px 8px;min-height:46px;border:1px solid transparent;border-radius:5px;background:transparent;color:#41543f;font-size:12px;line-height:1.4;cursor:pointer}
+.enquiry-mode button[aria-pressed=true]{background:#173b30;color:#f7f4e8}
+.call-scenarios{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(28px,5vw,72px);align-items:center;padding-top:72px;padding-bottom:72px}
+.call-scenario-intro h2{font-size:clamp(38px,4.5vw,60px);line-height:1.08}
+.call-scenario-intro>p:not(.eyebrow){font-size:15px;line-height:1.75;color:var(--muted);max-width:390px}
+.call-scenario-intro .scenario-disclosure{font-size:12px!important}
+.call-scenario-workspace{min-width:0;border:1px solid #a4b596;border-radius:14px;padding:clamp(18px,2.5vw,30px);background:#e9eddf;color:#173b30;box-shadow:12px 12px 0 #cbd4b233}
+.scenario-workspace-label{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:10px;letter-spacing:.6px;color:#536352;margin-bottom:18px}
+.call-scenario-controls{display:flex;gap:6px;margin-bottom:20px}
+.call-scenario-controls button{flex:1;padding:10px 7px;min-height:44px;font-size:12px;line-height:1.4;border:1px solid #a4b596;border-radius:5px;background:transparent;color:#173b30}
+.call-scenario-controls button[aria-pressed=true]{background:#173b30;color:#f7f4e8;border-color:#173b30}
+.call-scenario-content{display:grid;gap:14px}
+.scenario-caller,.scenario-response{padding:18px;background:#faf9f3;border:1px solid #d2dbc5;border-radius:8px}
+.scenario-caller>span,.scenario-response>span{font-size:9px;letter-spacing:1px;font-weight:650;color:#536352}
+.scenario-caller p{font-family:var(--serif);font-size:24px;line-height:1.35;margin:10px 0 0}
+.scenario-response p{font-size:14px;line-height:1.65;margin:10px 0 0}
+.scenario-handoff{display:flex;gap:12px;padding:12px 0 6px}
+.scenario-handoff>span{flex:0 0 30px;font-size:26px;color:#8b492b}
+.scenario-handoff strong{font-size:14px;line-height:1.5;display:block}
+.scenario-handoff p{font-size:12px;line-height:1.65;color:#536352;margin:6px 0 0}
+.call-scenario-workspace>.text-link{display:inline-block;margin-top:18px;font-size:13px;line-height:1.6}
+.simple-receptionist .receptionist-price-card{background:#f5f3e8;border:1px solid #bec9af;border-top:4px solid #c78a5f;color:#173b30;box-shadow:0 22px 50px #071e2620}
+.simple-receptionist .receptionist-price-card :is(h2,.receptionist-money){color:#173b30}
+.simple-receptionist .receptionist-price-card :is(.price-label,.receptionist-caution,.receptionist-status){color:#425b44}
+:is(.simple-contact,.simple-receptionist) .footer-contact>span:first-child{color:var(--muted)}
+html[data-cv-theme=dark] .enquiry-guide>p,html[data-cv-theme=dark] .enquiry-expectations p{color:#d1deca}
+html[data-cv-theme=dark] .enquiry-expectations li>span{color:#e3b391}
+html[data-cv-theme=dark] .simple-contact #project-form{background:#173127;border-color:#77936c}
+html[data-cv-theme=dark] .simple-contact #project-form :is(label,p:not(.form-error)){color:#dce7d4}
+html[data-cv-theme=dark] .simple-contact #project-form :is(input:not([type=checkbox]),select,textarea){background:#10281f;color:#f7f4e8}
+html[data-cv-theme=dark] .simple-contact #project-form ::placeholder{color:#b9c9ae}
+html[data-cv-theme=dark] .simple-contact .enquiry-mode{background:#294836}
+html[data-cv-theme=dark] .simple-contact .enquiry-mode button{color:#f7f4e8}
+html[data-cv-theme=dark] .simple-contact .enquiry-mode button[aria-pressed=true]{background:#d8e7ac;color:#173b30}
+@media(max-width:860px){.simple-contact .contact-hero,.simple-receptionist .receptionist-hero{padding:40px 24px;grid-template-columns:1fr}.call-scenarios{grid-template-columns:1fr;padding-block:48px;gap:28px}.simple-contact .contact-grid{grid-template-columns:1fr}.enquiry-expectations{gap:16px}.call-scenario-workspace{box-shadow:none}}
+@media(max-width:390px){.call-scenario-controls{flex-direction:column}.enquiry-mode{grid-template-columns:1fr}.simple-contact .direct-contact-panel{padding:20px}.simple-contact #project-form{padding:20px 16px}}
+@media print{.simple-contact .contact-hero,.simple-receptionist .receptionist-hero{background:white;color:black}.enquiry-mode,.call-scenario-controls{display:none!important}.call-scenario-workspace,.simple-contact #project-form{box-shadow:none}}
+.simple-contact #contact-request-description,.simple-contact #project-form .optional{color:#536352}
+html[data-cv-theme=dark] .simple-contact #contact-request-description,html[data-cv-theme=dark] .simple-contact #project-form .optional{color:#d1deca}
+
+.enquiry-mode[hidden],.call-scenario-controls[hidden]{display:none}
