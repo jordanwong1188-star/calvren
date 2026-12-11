@@ -4,7 +4,7 @@ import AxeBuilder from "@axe-core/playwright";
 
 const base = process.env.CALVREN_TEST_SITE || "http://127.0.0.1:8080";
 const browser = await chromium.launch({ headless: true });
-const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
 const page = await context.newPage();
 try {
   await page.goto(base + "/", { waitUntil: "networkidle" });
@@ -42,7 +42,8 @@ try {
     const summary = results.violations.map(issue => ({
       rule: issue.id, impact: issue.impact, affectedElements: issue.nodes.length
     }));
-    // First adoption is report-only. Existing pages may have unrelated accessibility debt.
+    // Audit the settled, reduced-motion layout; prevent known violations from returning.
+    assert.deepEqual(summary, [], "Marketing pages must pass the automated accessibility baseline");
     console.log("CALVREN_AXE_REPORT " + path + " " + JSON.stringify(summary));
   }
 } finally {

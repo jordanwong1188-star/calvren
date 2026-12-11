@@ -92,3 +92,6 @@
 
 /auth-request.js
   Cache-Control: no-cache, must-revalidate
+
+/plan-guide.js
+  Cache-Control: no-cache, must-revalidate
