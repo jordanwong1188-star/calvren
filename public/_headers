@@ -84,3 +84,8 @@
 
 /request-json.js
   Cache-Control: no-cache, must-revalidate
+
+/service-experience.js
+  Cache-Control: no-cache, must-revalidate
+/service-experience.css
+  Cache-Control: no-cache, must-revalidate

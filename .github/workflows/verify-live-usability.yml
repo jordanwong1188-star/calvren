@@ -39,7 +39,7 @@ jobs:
               const studio=await fetch(process.env.SITE+"/studio.js?v=20261206-studio-v2",{cache:"no-store",signal:AbortSignal.timeout(12000)});
               assert.equal(studio.status,200);assert.equal(await studio.text(),await readFile("public/studio.js","utf8"));
               // A passing legacy marker cannot prove that this commit was deployed.
-              for(const path of ["brand-direction.css","client-portal.js","onboarding.js","request-json.js"]){
+              for(const path of ["brand-direction.css","client-portal.js","onboarding.js","request-json.js","service-experience.css","service-experience.js"]){
                 const asset=await fetch(process.env.SITE+"/"+path+"?release="+process.env.GITHUB_SHA,{cache:"no-store",signal:AbortSignal.timeout(12000)});
                 assert.equal(asset.status,200,path+" must be deployed");
                 assert.equal(await asset.text(),await readFile("public/"+path,"utf8"),path+" must match this release");
