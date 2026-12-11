@@ -69,3 +69,6 @@ html[data-cv-theme="dark"] .cv-primary{background:#d8ef9d;color:#183b31}
   .cv-mobile-tools .cv-control{font-size:10px;padding:5px}
   .header:has(.cv-mobile-tools:not(:empty)) .brand svg{width:20px;height:20px}
 }
+/* Navigation states must remain readable on both header surfaces. */
+.marketing .header nav a:is(:hover,[aria-current=page]){color:#415b34}
+html[data-cv-theme=dark] .marketing .header nav a:is(:hover,[aria-current=page]){color:#d8e7ac}

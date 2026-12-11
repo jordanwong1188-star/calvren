@@ -41,6 +41,10 @@ jobs:
         run: node tests/cro-accessibility-check.mjs
         env:
           CALVREN_TEST_SITE: http://127.0.0.1:8080
+      - name: Check plan guide and marketing accessibility
+        run: node tests/plan-guide-browser-check.mjs
+        env:
+          CALVREN_TEST_SITE: http://127.0.0.1:8080
       - name: Check auth timeout and email recovery
         run: node tests/auth-recovery-browser-check.mjs
         env:

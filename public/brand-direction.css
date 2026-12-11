@@ -91,3 +91,48 @@ html[data-cv-theme=dark] .simple-home .solution-friction { color: #cbd8c6; }
 .simple-home #demo .demo-disclosure { color: #d7e4d6; }
 .simple-home .footer-contact > span:first-child { color: #536352; }
 html[data-cv-theme=dark] .simple-home .footer-contact > span:first-child { color: #cad8c3; }
+
+/* Carry the service desk identity into plan selection, with explicit first-payment costs. */
+.simple-home .solutions-intro>small,.simple-home #savings-estimator>.section-heading>p,.simple-home .contact-grid>div>p:not(.eyebrow){color:#536352}
+html[data-cv-theme=dark] .simple-home .solutions-intro>small,html[data-cv-theme=dark] .simple-home #savings-estimator>.section-heading>p,html[data-cv-theme=dark] .simple-home .contact-grid>div>p:not(.eyebrow){color:#d1deca}
+.plan-guide{display:grid;grid-template-columns:1fr 1fr;gap:24px 36px;background:#e9ecdf;border:1px solid #a4b596;border-radius:14px;padding:clamp(20px,3vw,36px);margin:0 0 32px;color:#173b30}
+.plan-guide-intro h3{font-family:var(--serif);font-size:clamp(28px,3vw,38px);font-weight:400;line-height:1.15;margin:10px 0 14px}
+.plan-guide-intro>p:not(.eyebrow),.plan-guide-result>p:not(.eyebrow){font-size:14px;line-height:1.7;color:#536352}
+.plan-goals{border:0;padding:0;margin:0;display:grid;gap:8px;grid-column:1;min-width:0}
+.plan-goals[hidden]{display:none}
+.plan-goals legend{font-size:12px;font-weight:600;margin-bottom:12px}
+.plan-goals label{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid #a4b596;border-radius:7px;background:#f8f7f0;cursor:pointer}
+.plan-goals label:has(input:checked){background:#173b30;color:#f7f4e8;border-color:#173b30}
+.plan-goals input{width:18px;height:18px;accent-color:#a04b2b;flex-shrink:0}
+.plan-goals label:focus-within{outline:3px solid #a04b2b;outline-offset:3px}
+.plan-goals strong{display:block;font-size:14px;line-height:1.4}
+.plan-goals small{display:block;font-size:12px;line-height:1.5;color:#536352;margin-top:3px}
+.plan-goals label:has(input:checked) small{color:#d8e7cc}
+.plan-guide-result{grid-column:2;grid-row:1/span 2;align-self:stretch;display:flex;flex-direction:column;align-items:flex-start;background:#faf9f3;border:1px solid #bdc9b0;border-top:4px solid #a35a36;border-radius:9px;padding:clamp(20px,3vw,32px)}
+.plan-guide-result h4{font-family:var(--serif);font-size:30px;line-height:1.2;margin:12px 0 16px;font-weight:400}
+.plan-guide-result>.text-link{font-size:14px;line-height:1.5;margin-top:24px;color:#173b30}
+.plan-guide-costs{width:100%;margin-top:24px;display:grid;gap:18px}
+.plan-guide-costs[hidden]{display:none}
+.plan-guide-costs>div{border-top:1px solid #bdc9b0;padding-top:16px}
+.plan-guide-costs span,.plan-guide-costs small{display:block;font-size:12px;line-height:1.6;color:#536352}
+.plan-guide-costs strong{display:block;font-size:clamp(25px,3vw,34px);line-height:1.4;font-weight:500;letter-spacing:-.5px;margin:4px 0}
+.plan-guide-note{grid-column:1/-1;font-size:12px;line-height:1.7;color:#536352;margin:0;border-top:1px solid #bdc9b0;padding-top:18px}
+.plan-guide-note a{text-decoration:underline;text-underline-offset:3px}
+.calvren-tier[id]{scroll-margin-top:110px}
+.calvren-tier[data-guide-selected]{outline:3px solid #a35a36;outline-offset:4px}
+html[data-cv-theme=dark] .plan-guide{background:#213e33;color:#f7f4e8}
+html[data-cv-theme=dark] .plan-guide-intro>p:not(.eyebrow),html[data-cv-theme=dark] .plan-guide-note{color:#d1deca}
+html[data-cv-theme=dark] .plan-goals label{background:#173127;color:#f7f4e8}
+html[data-cv-theme=dark] .plan-goals small{color:#d1deca}
+html[data-cv-theme=dark] .plan-goals label:has(input:checked){background:#d8e7ac;color:#173b30}
+html[data-cv-theme=dark] .plan-goals label:has(input:checked) small{color:#41543f}
+html[data-cv-theme=dark] .plan-guide-result{color:#173b30}
+html[data-cv-theme=dark] .plan-guide-result .eyebrow{color:#536352}
+@media(max-width:700px){.plan-guide{grid-template-columns:1fr;gap:24px}.plan-guide-result{grid-column:1;grid-row:auto}.plan-guide-costs{grid-template-columns:1fr 1fr;gap:12px}.plan-guide-costs strong{font-size:23px}}
+@media(max-width:380px){.plan-guide-costs{grid-template-columns:1fr}}
+@media print{.plan-goals{display:none}.plan-guide{display:block}.calvren-tier[data-guide-selected]{outline:none}}
+.simple-home #solutions .solutions-intro>small{color:#536352}
+html[data-cv-theme=dark] .simple-home #solutions .solutions-intro :is(p,small){color:#d1deca}
+html[data-cv-theme=dark] .simple-home #solutions-title em{color:#d8e7ac}
+html[data-cv-theme=dark] .simple-home #demo :is(h2,h2 em,.preview-details>summary){color:#f7f4e8}
+html[data-cv-theme=dark] .simple-home #savings-estimator :is(#tasks-value,#share-value,#hourly-value-display){color:#d8e7ac}
