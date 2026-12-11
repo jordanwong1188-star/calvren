@@ -1,3 +1,4 @@
+import {authRequest} from "/auth-request.js";
 import {requestJson} from "/request-json.js";
 const previewMode=/\/onboarding-preview(?:\.html)?$/.test(location.pathname);
 const previewKey="calvren-onboarding-preview-demo-v1";
@@ -43,7 +44,7 @@ async function request(method="GET",body){
     sessionStorage.setItem(previewKey,JSON.stringify(record));
     return {record};
   }
-  const {data}=await supabase.auth.getSession();
+  const {data}=await authRequest(()=>supabase.auth.getSession());
   const token=data.session?.access_token;
   if(!token)throw Error("Please sign in again.");
   const result=await requestJson(method==="APPROVE"?"/api/onboarding/approve":"/api/onboarding",{
@@ -204,7 +205,7 @@ async function load(){
   supabase=createClient("https://xjfsukhfmkgvlfpgjevg.supabase.co","sb_publishable_cCLJ_WnlgiBsHsU0BzWcvQ_ID03dhxw",{
     auth:{flowType:"implicit",detectSessionInUrl:true,autoRefreshToken:true,persistSession:true}
   });
-  const {data,error}=await supabase.auth.getSession();
+  const {data,error}=await authRequest(()=>supabase.auth.getSession());
   if(error||!data.session){
     show("auth-panel");
     return;
@@ -253,4 +254,7 @@ $("back-btn").addEventListener("click",async()=>{collect();await save(Math.max(1
 $("save-btn").addEventListener("click",async()=>{await save(step);if(!$("form-message").dataset.error||$("form-message").dataset.error!=="true")message("Your progress was saved. Return using your client dashboard anytime.")});
 $("submit-btn").addEventListener("click",async()=>{collect();if(!validateForSubmission())return;await save(4,true)});
 document.querySelectorAll("#step-nav button").forEach(btn=>btn.addEventListener("click",async()=>{collect();await save(Number(btn.dataset.goto))}));
-load().catch(()=>show("auth-panel"));
+load().catch(error=>{
+  $("access-message").textContent=error.message||"Account access could not be confirmed. Refresh or contact Calvren support.";
+  show("access-panel");
+});

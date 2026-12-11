@@ -89,3 +89,6 @@
   Cache-Control: no-cache, must-revalidate
 /service-experience.css
   Cache-Control: no-cache, must-revalidate
+
+/auth-request.js
+  Cache-Control: no-cache, must-revalidate
