@@ -1,3 +1,4 @@
+import {requestJson} from "/request-json.js";
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2.57.0";
 
 const supabase=createClient("https://xjfsukhfmkgvlfpgjevg.supabase.co","sb_publishable_cCLJ_WnlgiBsHsU0BzWcvQ_ID03dhxw",{
@@ -88,14 +89,11 @@ async function api(path,options={}){
   const {data}=await supabase.auth.getSession();
   const access=data.session?.access_token;
   if(!access)throw Error("Sign in first.");
-  const response=await fetch("/api/billing/"+path,{
+  return requestJson("/api/billing/"+path,{
     method:options.method||"GET",credentials:"omit",
     ...(options.body?{body:JSON.stringify(options.body)}:{}),
     headers:{"Authorization":"Bearer "+access,"Accept":"application/json",...(options.body?{"Content-Type":"application/json"}:{})},
   });
-  const dataJson=await response.json().catch(()=>({error:"The server returned an invalid response."}));
-  if(!response.ok)throw Error(dataJson.error||"This request could not complete.");
-  return dataJson;
 }
 async function loadOnboardingProgress(info){
  const summary=$("client-setup-summary"),stage=$("client-setup-status"),steps=$("client-setup-steps");
@@ -106,10 +104,9 @@ async function loadOnboardingProgress(info){
  try{
    const access=session?.access_token;
    if(!access)throw Error("Sign in required");
-   const response=await fetch("/api/onboarding",{method:"GET",credentials:"omit",cache:"no-store",
+   const data=await requestJson("/api/onboarding",{method:"GET",credentials:"omit",cache:"no-store",
       headers:{Authorization:"Bearer "+access,Accept:"application/json"}});
-   if(!response.ok)throw Error("Onboarding status unavailable");
-   const data=await response.json();record=data.record||null;available=true;
+   record=data.record||null;available=true;
  }catch{stage.textContent="We could not confirm your onboarding status. Please check your onboarding page or contact Calvren.";}
  const status=record?.status||"not_started";
  const live=available&&status==="live"&&info.activation==="connected";
@@ -449,14 +446,13 @@ async function init(){
   const returnedError=authQuery.get("error_description")||authHash.get("error_description")||authQuery.get("error")||authHash.get("error");
   if(isBilling){
     try{
-      const response=await fetch("/api/billing/public",{headers:{"Accept":"application/json"}});
-      const data=await response.json();
+      const data=await requestJson("/api/billing/public",{headers:{"Accept":"application/json"}});
       for(const plan of Object.keys(planLabels)){
         const serverPlan=data.plans?.[plan];
         if(Number.isInteger(serverPlan?.amount)&&serverPlan.amount>0)planAmounts[plan]=serverPlan.amount;
         if(Number.isInteger(serverPlan?.setup_amount)&&serverPlan.setup_amount>=0)planSetupAmounts[plan]=serverPlan.setup_amount;
       }
-      ready=response.ok&&!!data.ready;
+      ready=!!data.ready;
       planAvailability={
         starter:ready&&!!data.plans?.starter?.ready,
         growth:ready&&!!data.plans?.growth?.ready,
@@ -471,9 +467,8 @@ async function init(){
   }
   if(!isBilling){
     try{
-      const response=await fetch("/api/billing/public",{headers:{"Accept":"application/json"}});
-      const data=await response.json();
-      ready=response.ok&&!!data.ready;
+      const data=await requestJson("/api/billing/public",{headers:{"Accept":"application/json"}});
+      ready=!!data.ready;
     }catch{ready=false;}
   }
   if(!isBilling){
