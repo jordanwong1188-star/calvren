@@ -86,3 +86,8 @@ html[data-cv-theme=dark] .simple-home .solution-friction { color: #cbd8c6; }
   .simple-home .hero-title, .simple-home .hero-title em, .simple-home .hero-description { color: black; }
   .hero-desk { box-shadow: none; }
 }
+
+/* Keep small disclosure text readable against its actual section surface. */
+.simple-home #demo .demo-disclosure { color: #d7e4d6; }
+.simple-home .footer-contact > span:first-child { color: #536352; }
+html[data-cv-theme=dark] .simple-home .footer-contact > span:first-child { color: #cad8c3; }
