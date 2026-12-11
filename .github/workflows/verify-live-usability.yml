@@ -38,6 +38,12 @@ jobs:
               assert.equal(await asset.text(),expected);
               const studio=await fetch(process.env.SITE+"/studio.js?v=20261206-studio-v2",{cache:"no-store",signal:AbortSignal.timeout(12000)});
               assert.equal(studio.status,200);assert.equal(await studio.text(),await readFile("public/studio.js","utf8"));
+              // A passing legacy marker cannot prove that this commit was deployed.
+              for(const path of ["brand-direction.css","client-portal.js","onboarding.js","request-json.js"]){
+                const asset=await fetch(process.env.SITE+"/"+path+"?release="+process.env.GITHUB_SHA,{cache:"no-store",signal:AbortSignal.timeout(12000)});
+                assert.equal(asset.status,200,path+" must be deployed");
+                assert.equal(await asset.text(),await readFile("public/"+path,"utf8"),path+" must match this release");
+              }
               for(const path of ["gsap-3.13.0.min.js","lenis-1.3.26.min.js"]){const vendor=await fetch(process.env.SITE+"/motion-vendor/"+path);assert.equal(vendor.status,200);assert.ok((await vendor.text()).length>1000);}
               console.log("Verified live release on "+process.env.SITE);process.exit(0);
             }catch(e){

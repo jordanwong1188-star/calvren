@@ -81,3 +81,6 @@
   Cache-Control: no-cache, must-revalidate
 /operator.js
   Cache-Control: no-cache, must-revalidate
+
+/request-json.js
+  Cache-Control: no-cache, must-revalidate
