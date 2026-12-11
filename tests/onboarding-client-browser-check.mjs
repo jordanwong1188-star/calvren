@@ -64,12 +64,13 @@ try{
   await page.locator("#next-btn").click();
   assert.equal(await page.locator("#step-indicator").textContent(),"STEP 1 OF 4");
   await page.locator("#website").fill("https://example.com");
+  const savesBeforeFailure=saved;
   rejectNextSave=true;
   await page.locator("#next-btn").click();
   await page.getByText(/We could not confirm the result/).waitFor();
   assert.equal(await page.locator("#step-indicator").textContent(),"STEP 1 OF 4");
   assert.equal(await page.locator("#business_name").inputValue(),"North Shore Plumbing QA");
-  assert.equal(saved,0,"Invalid success responses must not advance or claim a saved draft.");
+  assert.equal(saved,savesBeforeFailure,"Invalid success responses must not advance or claim a saved draft.");
   assert.equal(await page.locator("#next-btn").isEnabled(),true);
   await page.locator("#next-btn").click();
   await page.getByText("STEP 2 OF 4").waitFor();
