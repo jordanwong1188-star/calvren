@@ -1,3 +1,4 @@
+import {authRequest} from "/auth-request.js";
 import {requestJson} from "/request-json.js";
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2.57.0";
 
@@ -86,7 +87,7 @@ function money(amount,currency){
   catch{return (amount/100).toFixed(2)+" "+currency.toUpperCase();}
 }
 async function api(path,options={}){
-  const {data}=await supabase.auth.getSession();
+  const {data}=await authRequest(()=>supabase.auth.getSession());
   const access=data.session?.access_token;
   if(!access)throw Error("Sign in first.");
   return requestJson("/api/billing/"+path,{
@@ -139,7 +140,7 @@ async function loadOnboardingProgress(info){
  return live;
 }
 async function check(){
-  const state=await supabase.auth.getSession();
+  const state=await authRequest(()=>supabase.auth.getSession());
   session=state.data.session||null;
   user=session?.user||null;
   const greetingName=$("client-dashboard-greeting-name");
@@ -305,14 +306,16 @@ async function loadAutomation(){
 // A single secure client-account entry point for billing, dashboard and onboarding.
 document.querySelectorAll("[data-auth-view]").forEach(b=>b.addEventListener("click",()=>selectAuthView(b.dataset.authView)));
 $("client-login")?.addEventListener("submit",async event=>{
-  event.preventDefault();const form=event.currentTarget,button=form.querySelector('[type="submit"]');button.disabled=true;
+  event.preventDefault();const form=event.currentTarget,button=form.querySelector('[type="submit"]');if(button.disabled)return;button.disabled=true;
   try{
-    const {error}=await supabase.auth.signInWithPassword({
+    const {error}=await authRequest(()=>supabase.auth.signInWithPassword({
       email:$("client-email").value.trim().toLowerCase(),password:$("client-password").value,
       ...(captchaSiteKey?{options:captchaOptions()}:{})
-    });
+    }));
     if(error)throw error;
-    form.reset();await check();
+    await check();
+    if(!user)throw Error("Sign-in could not be confirmed. Refresh and try signing in again.");
+    form.reset();
     if(checkoutVerificationPending)void confirmCheckout();
     else if(!checkoutReturn)notice("Signed in. Continue to your subscription below.");
   }catch(e){
@@ -324,7 +327,7 @@ $("client-login")?.addEventListener("submit",async event=>{
   finally{button.disabled=false;resetCaptcha();}
 });
 $("client-signup")?.addEventListener("submit",async event=>{
-  event.preventDefault();const form=event.currentTarget,button=form.querySelector('[type="submit"]');button.disabled=true;
+  event.preventDefault();const form=event.currentTarget,button=form.querySelector('[type="submit"]');if(button.disabled)return;button.disabled=true;
   try{
     const fullName=$("signup-name").value.trim().replace(/\s+/g," ");
     if(fullName.length<2||fullName.length>100)throw Error("Enter your full name (2–100 characters).");
@@ -332,11 +335,12 @@ $("client-signup")?.addEventListener("submit",async event=>{
     const password=$("signup-password").value;
     if(password.length<8)throw Error("Use at least 8 characters for your password.");
     if(password!==$("signup-password-confirm").value)throw Error("The passwords don't match.");
-    const {data,error}=await supabase.auth.signUp({
+    const {data,error}=await authRequest(()=>supabase.auth.signUp({
       email,password,
       options:{emailRedirectTo:clientRedirectUrl,data:{full_name:fullName},...captchaOptions()}
-    });
+    }),{email:true});
     if(error)throw error;
+    if(!data||!Object.hasOwn(data,"session"))throw Error("Account creation could not be confirmed. Check your email or try signing in before registering again.");
     form.reset();
     if(data?.session){await check();notice("Your account is ready. Continue to your subscription.");}
     else showVerification(email);
@@ -344,34 +348,34 @@ $("client-signup")?.addEventListener("submit",async event=>{
   finally{button.disabled=false;resetCaptcha();}
 });
 $("client-verify")?.addEventListener("submit",async event=>{
-  event.preventDefault();const button=event.currentTarget.querySelector('[type="submit"]');button.disabled=true;
+  event.preventDefault();const button=event.currentTarget.querySelector('[type="submit"]');if(button.disabled)return;button.disabled=true;
   try{
     const email=$("verify-email").value.trim().toLowerCase();
-    const {error}=await supabase.auth.resend({
+    const {error}=await authRequest(()=>supabase.auth.resend({
       type:"signup",email,options:{emailRedirectTo:clientRedirectUrl,...captchaOptions()}
-    });
+    }),{email:true});
     if(error)throw error;
     notice("Verification email requested. Check your inbox and spam folder. If your account is already confirmed, sign in instead.");
   }catch(e){notice(friendlyAuthError(e),true);}
   finally{button.disabled=false;resetCaptcha();}
 });
 $("client-reset")?.addEventListener("submit",async event=>{
-  event.preventDefault();const button=event.currentTarget.querySelector('[type="submit"]');button.disabled=true;
+  event.preventDefault();const button=event.currentTarget.querySelector('[type="submit"]');if(button.disabled)return;button.disabled=true;
   try{
-    const {error}=await supabase.auth.resetPasswordForEmail($("reset-email").value.trim().toLowerCase(),
-      {redirectTo:clientRedirectUrl,...captchaOptions()});
+    const {error}=await authRequest(()=>supabase.auth.resetPasswordForEmail($("reset-email").value.trim().toLowerCase(),
+      {redirectTo:clientRedirectUrl,...captchaOptions()}),{email:true});
     if(error)throw error;
     notice("Password reset requested. If an eligible account exists, check your inbox and spam folder. Delivery is not confirmed.");
   }catch(e){notice(friendlyAuthError(e),true);}
   finally{button.disabled=false;resetCaptcha();}
 });
 $("client-legacy")?.addEventListener("submit",async event=>{
-  event.preventDefault();const button=event.currentTarget.querySelector('[type="submit"]');button.disabled=true;
+  event.preventDefault();const button=event.currentTarget.querySelector('[type="submit"]');if(button.disabled)return;button.disabled=true;
   try{
-    const {error}=await supabase.auth.signInWithOtp({
+    const {error}=await authRequest(()=>supabase.auth.signInWithOtp({
       email:$("legacy-email").value.trim().toLowerCase(),
       options:{emailRedirectTo:clientRedirectUrl,shouldCreateUser:false,...captchaOptions()}
-    });
+    }),{email:true});
     if(error)throw error;
     notice("Sign-in link requested. If your existing account is eligible, check your inbox and spam folder. Set a password after signing in.");
   }catch(e){notice(friendlyAuthError(e),true);}
@@ -382,19 +386,26 @@ $("client-password-toggle")?.addEventListener("click",()=>{
   if($("client-new-password"))$("client-new-password").hidden=!passwordPanelOpen&&!recovery;
 });
 $("client-new-password")?.addEventListener("submit",async event=>{
-  event.preventDefault();const form=event.currentTarget,button=form.querySelector('[type="submit"]');button.disabled=true;
+  event.preventDefault();const form=event.currentTarget,button=form.querySelector('[type="submit"]');if(button.disabled)return;button.disabled=true;
   try{
     const password=$("new-client-password").value;
     if(password.length<8)throw Error("Use at least 8 characters.");
     if(password!==$("new-client-password-confirm").value)throw Error("The passwords don't match.");
-    const {error}=await supabase.auth.updateUser({password});
+    const {error}=await authRequest(()=>supabase.auth.updateUser({password}));
     if(error)throw error;
     recovery=false;passwordPanelOpen=false;form.reset();form.hidden=true;
     notice("Password saved. Use it the next time you sign in.");
   }catch(e){notice(e.message||"Unable to update password.",true);}
   finally{button.disabled=false;}
 });
-$("client-signout")?.addEventListener("click",async()=>{await supabase.auth.signOut();location.assign("/client.html");});
+$("client-signout")?.addEventListener("click",async event=>{
+  const button=event.currentTarget;if(button.disabled)return;button.disabled=true;
+  try{
+    await authRequest(()=>supabase.auth.signOut());
+    location.assign("/client.html");
+  }catch(error){notice(friendlyAuthError(error),true);}
+  finally{button.disabled=false;}
+});
 async function startCheckout(button){
   if(!button||!ready)return;
   button.disabled=true;
