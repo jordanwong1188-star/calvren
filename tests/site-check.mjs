@@ -42,8 +42,8 @@ try{
   assert.equal(await page.locator(".work-photo img").isVisible(),true);
   assert.equal(await page.locator(".work-photo img").evaluate(img=>img.complete && img.naturalWidth>0),true);
   await screenshot("DESKTOP");
-  await page.getByText("Try a quick enquiry example",{exact:true}).click();
-  await page.locator(".preview-details > summary").click();
+  if(!await page.locator(".optional-tool").first().evaluate(el=>el.open))await page.getByText("Try a quick enquiry example",{exact:true}).click();
+  if(!await page.locator(".preview-details").evaluate(el=>el.open))await page.locator(".preview-details > summary").click();
   assert.equal(await page.locator("#demo-empty").isVisible(),true);
 
   await page.locator("#run-demo").click();
@@ -76,8 +76,8 @@ try{
   await page.locator("#monthly-tasks").press("ArrowRight");
   assert.notEqual(await page.locator("#hours-result").textContent(),oldHours);
   await visit("/?scenario=local-services#demo");
-  await page.getByText("Try a quick enquiry example",{exact:true}).click();
-  await page.locator(".preview-details > summary").click();
+  if(!await page.locator(".optional-tool").first().evaluate(el=>el.open))await page.getByText("Try a quick enquiry example",{exact:true}).click();
+  if(!await page.locator(".preview-details").evaluate(el=>el.open))await page.locator(".preview-details > summary").click();
   assert.equal(await page.locator('[data-scenario="local-services"]').getAttribute("aria-pressed"),"true");
   await page.locator("#run-demo").click();
   assert.match(await page.locator("#lead-intent").textContent(),/quote/i);
