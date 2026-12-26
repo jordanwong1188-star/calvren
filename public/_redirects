@@ -6,4 +6,4 @@
 /review-thanks.html /thanks.html 301
 
 # Human-readable service address; preserve existing inbound links.
-/receptionist /ai-receptionist.html 200
+/receptionist /ai-receptionist 200
