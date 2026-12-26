@@ -80,7 +80,7 @@ if(body.classList.contains("motion-site")){
   body.append(cursor);
   let pointerFrame=0;
   let pointer=null;
-  const pointerEnabled=()=>finePointer.matches&&!reducedMotion.matches;
+  const pointerEnabled=()=>false; // Stable controls: no cursor follower, tilt or magnetic movement.
   const resetPointer=()=>{
     pointer=null;cancelAnimationFrame(pointerFrame);pointerFrame=0;
     cursor.classList.remove("is-visible","is-interactive");

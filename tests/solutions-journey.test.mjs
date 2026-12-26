@@ -14,10 +14,8 @@ test("solutions tell a clear benefit-led story instead of repeating generic feat
   assert.equal((section.match(/<article class="solution-card">/g)||[]).length,3);
   for(const name of ["Make the first reply easier.","Keep the conversation going.","Make booking less of a back-and-forth."])
     assert.ok(section.includes(name),"Missing concrete outcome: "+name);
-  for(const term of ["Quote request","Details gathered","Pending enquiry","Planned follow-up","Booking request","Calendar or team"])
-    assert.ok(section.includes(term),"Missing scannable workflow example: "+term);
-  assert.ok(section.includes("team can review"),"Don't imply that humans are bypassed");
-  assert.ok(section.includes("EXAMPLE FLOW"),"Illustrative flows need a disclosure");
+  for(const phrase of ["rules you approve", "messages you’ve reviewed", "You decide what can be booked"])
+    assert.ok(section.includes(phrase),"Preserve approval boundaries: "+phrase);
   for(const banned of ["guaranteed", "100%","5-star","best rated","save 40 hours","clients served","24/7"])
     assert.ok(!section.toLowerCase().includes(banned.toLowerCase()),"Unsupported claim: "+banned);
 });

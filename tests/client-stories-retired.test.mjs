@@ -34,14 +34,14 @@ test("old public story and feedback URLs permanently redirect to live pages",()=
   assert.ok(existsSync(file("thanks.html")),"Retain standard enquiry confirmation page");
 });
 
-test("named feedback preserves supplied ratings and clearly labels illustrative workflows",()=>{
+test("named feedback preserves supplied ratings without presenting hypothetical case studies as results",()=>{
   const ratings=read("index.html").match(/<section id="reviews"[\s\S]*?<\/section>/)?.[0]||"";
   assert.match(ratings,/Jacob Cho[\s\S]*?ShineBros[\s\S]*?Window cleaning/);
   assert.match(ratings,/Jonathan Foster[\s\S]*?ClearCraft[\s\S]*?Automotive detailing/);
   assert.equal((ratings.match(/aria-label="5 out of 5 stars"/g)||[]).length,2);
   assert.match(ratings,/Evergreen Property Care[\s\S]*?Property maintenance/);
   assert.equal((ratings.match(/aria-label="4\.5 out of 5 stars"/g)||[]).length,1);
-  assert.equal((ratings.match(/>Example workflow</g)||[]).length,3);
-  assert.match(ratings,/not customer quotes or reported project results/);
+  assert.equal((ratings.match(/>Example workflow</g)||[]).length,0);
+  assert.match(ratings,/Ratings shared with Calvren/);
   assert.doesNotMatch(ratings,/<blockquote|itemprop="reviewBody"|data-verified/);
 });

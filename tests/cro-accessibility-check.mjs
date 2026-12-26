@@ -8,11 +8,11 @@ const context = await browser.newContext({ viewport: { width: 1280, height: 800 
 const page = await context.newPage();
 try {
   await page.goto(base + "/", { waitUntil: "networkidle" });
-  const primary = page.getByRole("link", { name: "Request a free audit" });
+  const primary = page.getByRole("link", { name: "Talk about your business" });
   assert.equal(await primary.count(), 1, "Homepage must have one prominent audit CTA");
   assert.match(await primary.getAttribute("href"), /\/contact\.html\?cta=hero#project-form$/);
   const color = await primary.evaluate(el => getComputedStyle(el).backgroundColor);
-  assert.equal(color, "rgb(173, 70, 31)", "Audit CTA should use the accessible dark orange accent");
+  assert.equal(color, "rgb(35, 76, 62)", "Primary CTA should use the accessible green accent");
   assert.equal(await page.locator('[data-cta="audit-header"]').count(), 1);
   await primary.click();
   await page.waitForURL(url => url.pathname.includes("contact") && url.searchParams.get("cta") === "hero");
@@ -24,7 +24,7 @@ try {
   // A campaign arriving on the homepage must retain its source on the audit
   // form without setting cookies or storing a marketing identifier.
   await page.goto(base + "/?utm_source=linkedin&utm_medium=social&utm_campaign=nov-outreach", {waitUntil:"networkidle"});
-  const campaignCta=page.getByRole("link",{name:"Request a free audit"});
+  const campaignCta=page.getByRole("link",{name:"Talk about your business"});
   const campaignUrl=new URL(await campaignCta.getAttribute("href"),base);
   assert.equal(campaignUrl.searchParams.get("utm_source"),"linkedin");
   assert.equal(campaignUrl.searchParams.get("utm_medium"),"social");

@@ -39,8 +39,10 @@ try{
   assert.ok(ready,"New Netlify deployment was not published within eight minutes.");
   await visit();
   assert.match(await page.title(),/Calvren/);
-  assert.equal(await page.locator(".hero-film video").isVisible(),true);
+  assert.equal(await page.locator(".work-photo img").isVisible(),true);
+  assert.equal(await page.locator(".work-photo img").evaluate(img=>img.complete && img.naturalWidth>0),true);
   await screenshot("DESKTOP");
+  await page.getByText("Try a quick enquiry example",{exact:true}).click();
   await page.locator(".preview-details > summary").click();
   assert.equal(await page.locator("#demo-empty").isVisible(),true);
 
@@ -68,11 +70,13 @@ try{
   assert.equal(await page.locator("#demo-results").isVisible(),false);
   await page.locator("#run-demo").click();
   await screenshot("DEMO",page.locator("#demo"));
+  await page.getByText("Estimate the time you could save",{exact:true}).click();
   const oldHours=await page.locator("#hours-result").textContent();
   await page.locator("#monthly-tasks").focus();
   await page.locator("#monthly-tasks").press("ArrowRight");
   assert.notEqual(await page.locator("#hours-result").textContent(),oldHours);
   await visit("/?scenario=local-services#demo");
+  await page.getByText("Try a quick enquiry example",{exact:true}).click();
   await page.locator(".preview-details > summary").click();
   assert.equal(await page.locator('[data-scenario="local-services"]').getAttribute("aria-pressed"),"true");
   await page.locator("#run-demo").click();
