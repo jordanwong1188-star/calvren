@@ -126,7 +126,7 @@ function savedLead(value: unknown): Lead {
     (value.business !== undefined && !text(value.business, 0, 160)) ||
     (value.source !== undefined && value.source !== "manual" && value.source !== "website") ||
     (value.processingError !== undefined && value.processingError !== null && !text(value.processingError, 1, 500)) ||
-    (value.phone !== undefined && (!text(value.phone, 7, 40) || !/^[+\d\s().-]+$/.test(value.phone) || value.phone.replace(/\D/g,"").length<7)) ||
+    (value.phone !== undefined && value.phone !== "" && (!text(value.phone, 7, 40) || !/^[+\d\s().-]+$/.test(value.phone) || value.phone.replace(/\D/g,"").length<7)) ||
     (value.challenge !== undefined && !text(value.challenge, 1, 100)) ||
     (value.preferredCallTime !== undefined && !text(value.preferredCallTime, 0, 160)) ||
     (value.callbackConsent !== undefined && typeof value.callbackConsent !== "boolean") ||

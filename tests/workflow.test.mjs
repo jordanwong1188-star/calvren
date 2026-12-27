@@ -391,3 +391,10 @@ test("a deletion marker arriving during intake creation prevents processing and 
   assert.equal(f.calls.length, 0);
   assert.equal((await call(f, "/api/leads")).body.leads.length, 0);
 });
+
+test("private inbox can read phone-only and email-only public enquiries",async()=>{
+ for(const contact of [{email:"",phone:"+1 604 555 0123"},{email:"client@example.com",phone:""}]){
+  const f=fixture();await f.blobs.setJSON("leads/"+id,{...input,...contact,id,status:"new",source:"website",automation:null,processingError:null,createdAt:"2026-12-27T12:00:00Z",updatedAt:"2026-12-27T12:00:00Z"});
+  const result=await call(f,"/api/leads");assert.equal(result.response.status,200);assert.ok(JSON.stringify(result.body).includes(id));
+ }
+});

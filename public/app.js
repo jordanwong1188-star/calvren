@@ -40,7 +40,7 @@ $("download-result").addEventListener("click", () => {
   setStatus("Example record downloaded. This is a local preview, not an external CRM record.");
 });
 let estimatorTracked=false;
-const cad=value=>new Intl.NumberFormat("en-CA",{style:"currency",currency:"CAD",maximumFractionDigits:0}).format(value);
+const cad=value=>new Intl.NumberFormat("en-CA",{style:"currency",currency:"CAD",currencyDisplay:"code",maximumFractionDigits:0}).format(value).replace(/CAD\s*/,"CA$");
 function updateEstimate(interacted=false) {
   const missed=Number($("missed-enquiries").value);
   $("extra-jobs").max=String(missed);

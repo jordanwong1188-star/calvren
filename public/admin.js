@@ -173,7 +173,7 @@ function renderLeads(){
       if(lead.status==="draft")action("Mark reviewed",async()=>{
         await api("/api/leads/"+encodeURIComponent(lead.id),"PATCH",{status:"approved"});await loadLeads();$("inbox-status").textContent="Draft marked reviewed. No message has been sent.";
       });
-      if(lead.status==="approved"){
+      if(lead.status==="approved"&&lead.email){
         const email=textNode("a","Open email draft","button email-action");
         email.href="mailto:"+encodeURIComponent(lead.email)+"?subject="+encodeURIComponent("Your enquiry to Calvren")+"&body="+encodeURIComponent(lead.automation.replyDraft);
         email.title="Open your email application to edit and send manually";actions.append(email);
