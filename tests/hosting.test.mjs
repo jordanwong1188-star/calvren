@@ -29,14 +29,14 @@ const env=name=>({CALVREN_ADMIN_TOKEN:token,SUPABASE_URL:"https://fixture.supaba
 test("audit call-to-action on both marketing pages includes explicit contact permission and channel details",async()=>{
   for(const path of ["index.html","contact.html"]){
     const html=await readFile(new URL("../public/"+path,import.meta.url),"utf8");
-    for(const field of ["phone","business","challenge","consent","utm_source","utm_medium","utm_campaign"])
+    for(const field of [path==="index.html"?"contact":"phone","business","challenge","consent","utm_source","utm_medium","utm_campaign"])
       assert.match(html,new RegExp('name="'+field+'"'),path+": "+field);
     assert.match(html,/FREE 10-MINUTE LEAD RESPONSE AUDIT/);
     assert.match(html,/Request my free 10-minute audit/);
-    assert.match(html,/name="phone"[^>]*placeholder/);
+    if(path!=="index.html")assert.match(html,/name="phone"[^>]*placeholder/);
     assert.doesNotMatch(html,/name="phone"[^>]*required/);
     assert.doesNotMatch(html,/name="industry"[^>]*required/);
-    assert.match(html,/name="preferred_call_time" type="text" maxlength="160"/);
+    if(path!=="index.html")assert.match(html,/name="preferred_call_time" type="text" maxlength="160"/);
   }
 });
 test("portable backend preserves custom operator authentication and defaults to demo",async()=>{
@@ -270,4 +270,16 @@ test("demo signup validates input, bounds request size and fails closed on rate 
   assert.equal((await handleDemoSignup(f.request(false,{email:"x".repeat(2100)}),f.deps)).status,413);
   f.deps.repository.consumeRateLimit=async()=>false;
   assert.equal((await handleDemoSignup(f.request(),f.deps)).status,429);assert.equal(f.rows.size,0);assert.equal(f.mails.length,0);
+});
+
+test("phone-only audits notify owner without attempting an email receipt",async()=>{
+ const f=formFixture(),calls=[];
+ f.deps.env=name=>({RESEND_API_KEY:"test",NOTIFICATION_FROM_EMAIL:"hello@verified.example"}[name]);
+ f.deps.fetch=async(url,init)=>{calls.push(JSON.parse(init.body));return Response.json({id:"accepted"});};
+ assert.equal((await handlePublicForm(f.request({email:""}),f.deps)).status,201);
+ assert.equal(f.writes[0].data.email,"");assert.equal(calls.length,1);assert.equal(calls[0].reply_to,undefined);
+ assert.equal((await handlePublicForm(f.request({email:"",phone:""}),f.deps)).status,400);
+});
+test("renamed honeypot is discarded without saving",async()=>{
+ const f=formFixture();assert.equal((await handlePublicForm(f.request({company_fax_ext:"spam"}),f.deps)).status,200);assert.equal(f.writes.length,0);
 });

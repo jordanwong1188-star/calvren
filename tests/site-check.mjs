@@ -42,21 +42,18 @@ try{
   assert.equal(await page.locator(".work-photo img").isVisible(),true);
   assert.equal(await page.locator(".work-photo img").evaluate(img=>img.complete && img.naturalWidth>0),true);
   await screenshot("DESKTOP");
-  if(!await page.locator(".optional-tool").first().evaluate(el=>el.open))await page.getByText("Try a quick enquiry example",{exact:true}).click();
   if(!await page.locator(".preview-details").evaluate(el=>el.open))await page.locator(".preview-details > summary").click();
-  assert.equal(await page.locator("#demo-empty").isVisible(),true);
+  assert.equal(await page.locator("#demo-empty").isVisible(),false);
 
   await page.locator("#run-demo").click();
-  assert.match(await page.locator("#lead-intent").textContent(),/Buyer/);
-  assert.match(await page.locator("#reply-draft").textContent(),/Hi Jamie/);
-  await page.locator("#copy-reply").click();
-  assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/Hi Jamie/);
+  assert.match(await page.locator("#lead-intent").textContent(),/Service request/);
+  assert.match(await page.locator("#reply-draft").textContent(),/electrical repair/);
   const downloadEvent=page.waitForEvent("download");
   await page.locator("#download-result").click();
   const download=await downloadEvent;
   await download.saveAs("artifacts/example-record.json");
   assert.equal(JSON.parse(await readFile("artifacts/example-record.json","utf8")).mode,"example");
-  for(const [scenario,intent] of [["local-services",/quote/i],["professional",/Professional/i],["real-estate",/Buyer/i]]){
+  for(const [scenario,intent] of [["local-services",/Service request/i],["professional",/Professional/i],["real-estate",/Buyer/i]]){
     await page.locator('[data-scenario="'+scenario+'"]').click();
     assert.equal(await page.locator("#demo-results").isVisible(),false);
     await page.locator("#run-demo").click();
@@ -70,17 +67,20 @@ try{
   assert.equal(await page.locator("#demo-results").isVisible(),false);
   await page.locator("#run-demo").click();
   await screenshot("DEMO",page.locator("#demo"));
-  await page.getByText("Estimate the time you could save",{exact:true}).click();
-  const oldHours=await page.locator("#hours-result").textContent();
-  await page.locator("#monthly-tasks").focus();
-  await page.locator("#monthly-tasks").press("ArrowRight");
-  assert.notEqual(await page.locator("#hours-result").textContent(),oldHours);
+  await page.getByText("Estimate the value of faster replies",{exact:true}).click();
+  assert.match(await page.locator("#comparison-result").textContent(),/351/);
+  await page.locator("#extra-jobs").fill("0");
+  assert.match(await page.locator("#comparison-result").textContent(),/349/);
+  await page.locator("#extra-jobs").fill("2");
+  const oldHours=await page.locator("#admin-estimate").textContent();
+  await page.locator("#missed-enquiries").focus();
+  await page.locator("#missed-enquiries").press("ArrowRight");
+  assert.notEqual(await page.locator("#admin-estimate").textContent(),oldHours);
   await visit("/?scenario=local-services#demo");
-  if(!await page.locator(".optional-tool").first().evaluate(el=>el.open))await page.getByText("Try a quick enquiry example",{exact:true}).click();
   if(!await page.locator(".preview-details").evaluate(el=>el.open))await page.locator(".preview-details > summary").click();
   assert.equal(await page.locator('[data-scenario="local-services"]').getAttribute("aria-pressed"),"true");
   await page.locator("#run-demo").click();
-  assert.match(await page.locator("#lead-intent").textContent(),/quote/i);
+  assert.match(await page.locator("#lead-intent").textContent(),/Service request/i);
 
   for(const path of ["/","/contact.html","/ai-receptionist.html"]){
     for(const width of [320,375,768,1440]){
@@ -165,13 +165,13 @@ try{
     assert.equal(await form.getAttribute("data-success-url"),config.action);
     await page.locator(config.name).fill("Calvren QA");
     await page.locator(config.email).fill("qa@example.com");
-    await page.locator(config.message).fill("Synthetic browser test for preserving feedback and enquiry fields.");
+    if(i!==0)await page.locator(config.message).fill("Synthetic browser test for preserving feedback and enquiry fields.");
     await form.locator('[name="business"]').fill("Calvren QA Services");
     await form.locator('[name="challenge"]').selectOption({label:"Slow responses to customer enquiries"});
     await form.locator('[name="consent"]').check();
     // Phone and industry are intentionally blank. The form should remain valid.
-    assert.equal(await form.locator('[name="phone"]').inputValue(),"");
-    assert.equal(await form.locator('[name="industry"]').inputValue(),"");
+    if(i!==0)assert.equal(await form.locator('[name="phone"]').inputValue(),"");
+    if(i!==0)assert.equal(await form.locator('[name="industry"]').inputValue(),"");
     await form.locator('button[type="submit"]').click();
     await form.locator("[data-form-error]").waitFor({state:"visible"});
     assert.equal(archiveCount,1,"Calvren is the first attempt.");

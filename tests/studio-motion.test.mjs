@@ -13,7 +13,7 @@ test("example is public, interactive, illustrative and not a real backend action
  const html=read("public/index.html"),js=read("public/studio.js");
  assert.match(html,/id="workflow-preview"/);
  for(const key of ["quote","call","booking"])assert.match(html,new RegExp('data-studio-example="'+key+'"'));
- assert.match(html,/Example only. No messages or bookings are sent/);
+ assert.match(html,/Simulated workflow. No messages are sent/);
  assert.match(js,/prefers-reduced-motion/);assert.match(js,/syncTouch:false/);
  assert.doesNotMatch(js,/\bfetch\(|innerHTML|https?:\/\//);
  assert.doesNotMatch(read("public/payment.html"),/studio\.js/);

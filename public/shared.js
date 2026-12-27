@@ -76,7 +76,15 @@ document.querySelectorAll("[data-lead-form]").forEach(form=>{
     form.dataset.submissionKey ||= crypto.randomUUID();
     const body=new URLSearchParams();
     body.set("submission-key",form.dataset.submissionKey);
-    for(const [key,value] of new FormData(form))body.append(key,String(value));
+    for(const [key,value] of new FormData(form))body.append(key==="company_fax_ext"?"website":key,String(value));
+    if(body.has("contact")){
+      const contact=String(body.get("contact")||"").trim();
+      const isEmail=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact);
+      const isPhone=/^[+\d\s().-]+$/.test(contact)&&contact.replace(/\D/g,"").length>=7;
+      if(!isEmail&&!isPhone){error.textContent="Enter a valid phone number or email address.";error.hidden=false;return;}
+      body.set("email",isEmail?contact:"");body.set("phone",isPhone?contact:"");
+      body.set("message","Audit request: "+body.get("challenge"));body.delete("contact");
+    }
     button.disabled=true;button.setAttribute("aria-busy","true");button.textContent="Sending…";
     error.hidden=true;
     try{
@@ -100,8 +108,11 @@ document.querySelectorAll("[data-lead-form]").forEach(form=>{
         throw Error(typeof problem.error==="string"?problem.error:"Please check your details and try again.");
       }else{
         // Formspree is the backup delivery route and retains the original submission.
-        const backupBody=new FormData(form);
+        const backupBody=new FormData();
+        for(const [key,value] of body)backupBody.append(key,value);
         backupBody.set("submission-key",form.dataset.submissionKey);
+        backupBody.set("_gotcha",String(body.get("website")||""));
+        backupBody.delete("company_fax_ext");
         const backup=await fetch(form.action,{method:"POST",body:backupBody,
           headers:{"Accept":"application/json"},signal:AbortSignal.timeout(12000)});
         if(!backup.ok)throw Error("Neither enquiry channel confirmed receipt.");

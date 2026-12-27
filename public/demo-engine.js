@@ -1,6 +1,6 @@
 export const scenarios = {
   "real-estate": "Hi, I’m Jamie. We’re looking for a two-bedroom home and would like to arrange a viewing this weekend. Our budget is around £350,000. What’s the next step?",
-  "local-services": "Hi, I’m Alex. I’d like a quote for a new AC unit at our home. Could someone come by next week? What details do you need?",
+  "local-services": "Hi, our kitchen breaker keeps tripping and two outlets stopped working. Do you have an electrician available in Burnaby tomorrow?",
   professional: "Hi, I’m Morgan. I run a small business and need help with bookkeeping and my tax return. Can we arrange an initial consultation next week?"
 };
 export function previewEnquiry(enquiry, businessType) {
@@ -35,9 +35,9 @@ export function previewEnquiry(enquiry, businessType) {
       nextAction = "Propose a viewing enquiry record with status “Awaiting details”. Ask an agent to check availability. Consider a follow-up after 24 hours if no reply arrives.";
     }
   } else if (businessType === "local-services") {
-    if (/\b(?:quote|estimate|repair|install|installation|ac unit|cleaning|plumbing|service|boiler|leak)\b/.test(lower)) {
+    if (/\b(?:quote|estimate|repair|install|installation|ac unit|cleaning|plumbing|service|boiler|leak|breaker|electrician|outlets)\b/.test(lower)) {
       intent = /\b(?:quote|estimate)\b/.test(lower) ? "Service / quote request" : "Service request";
-      const service = /\b(?:ac unit|air conditioning)\b/.test(lower) ? "air conditioning" : /\b(?:boiler)\b/.test(lower) ? "a boiler" : /\b(?:plumbing|leak)\b/.test(lower) ? "plumbing" : /\b(?:cleaning)\b/.test(lower) ? "cleaning" : "a local service";
+      const service = /\b(?:breaker|electrician|outlets)\b/.test(lower) ? "an electrical repair" : /\b(?:ac unit|air conditioning)\b/.test(lower) ? "air conditioning" : /\b(?:boiler)\b/.test(lower) ? "a boiler" : /\b(?:plumbing|leak)\b/.test(lower) ? "plumbing" : /\b(?:cleaning)\b/.test(lower) ? "cleaning" : "a local service";
       summary = "The sender needs help with " + service + (time ? " " + time[0] : "") + ". The team needs more details before confirming scope or availability.";
       missing = "Service address, a short description of the work and preferred contact details.";
       reply = greeting + " thanks for getting in touch about " + service + ". Could you share the service address, a little more about the work and a couple of suitable times" + (time ? " " + time[0] : "") + "? Our team can review the details before confirming availability or a quote.";

@@ -15,7 +15,7 @@ test("the Getting Started three-step section has been completely removed",()=>{
   assert.ok(!home.includes("Simple from<br"));
   assert.ok(!home.includes("We help you choose, set up and test your first workflow."));
   assert.ok(!home.includes('class="process-grid"'));
-  const demo=home.indexOf('id="demo"');
+  const demo=home.indexOf('id="savings-estimator"');
   const pricing=home.indexOf('id="pricing"');
   assert.ok(demo>0&&pricing>demo,"Keep the surrounding demo and pricing sections");
   const between=home.slice(demo,pricing);
@@ -39,7 +39,7 @@ test("editorial motion is active only on public marketing pages",()=>{
 });
 
 test("editorial marketing keeps focused cards and audit CTA",()=>{
-  const solutions=home.slice(home.indexOf('id="solutions"'),home.indexOf('id="demo"'));
+  const solutions=home.slice(home.indexOf('id="solutions"'),home.indexOf('id="savings-estimator"'));
   assert.equal((solutions.match(/<article class="solution-card">/g)||[]).length,3);
   assert.ok(!solutions.includes("<img"),"All stock photos must be removed");
   assert.ok(receptionist.includes("/media/service-workshop.jpg"),"Receptionist uses local trade photography");

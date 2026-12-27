@@ -9,7 +9,7 @@ test("review cards preserve existing ratings without decorative customer logos",
   assert.equal(cards.length, 3);
   for (const card of cards) {
     for (const part of ["rating-identity", "rating-stars"]) assert.ok(card.includes(part));
-    assert.ok(!/<svg|<img|rating-brand|rating-monogram/.test(card));
+    assert.ok(!/<img|rating-brand|rating-monogram/.test(card));
   }
   assert.ok(cards[0].includes("ShineBros"));
   assert.ok(cards[1].includes("ClearCraft"));
@@ -24,5 +24,6 @@ test("review grid and half-star preview have responsive CSS", () => {
   assert.ok(css.includes("grid-template-columns:repeat(3,minmax(0,1fr))"));
   assert.ok(css.includes("@media(max-width:980px){.customer-ratings-grid{grid-template-columns:repeat(2,minmax(0,1fr))}"));
   assert.ok(css.includes("@media(max-width:720px){.customer-ratings-grid{grid-template-columns:1fr}"));
-  assert.ok(css.includes("width:90%;overflow:hidden"));
+  assert.equal((section.match(/<svg /g)||[]).length,15);
+  assert.ok(section.includes('offset="50%"'));
 });

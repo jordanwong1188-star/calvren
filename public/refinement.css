@@ -208,3 +208,7 @@ h2,.simple-home .studio-intro h2,.receptionist-workday-note h2{font-family:var(-
  .contact-editorial-photo{aspect-ratio:1.8/1}
  .simple-home .studio-showcase{padding-block:52px}.simple-home .section-space{padding-block:52px}
 }
+
+.studio-custom-example{grid-column:1/-1;min-width:0}.studio-custom-example .preview-details{margin-top:20px}.rating-stars svg{display:block;flex:none}.calvren-tier-featured{border:2px solid #163b31!important}
+
+.rating-quote{margin:0;font-size:15px;line-height:1.75;color:var(--ink)}

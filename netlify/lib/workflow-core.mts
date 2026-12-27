@@ -114,8 +114,7 @@ function savedLead(value: unknown): Lead {
     "phone", "challenge", "preferredCallTime", "callbackConsent", "utmSource", "utmMedium", "utmCampaign",
     "salesStage", "salesNote", "nextFollowUpAt"];
   if (Object.keys(value).some(key => !allowed.includes(key)) ||
-    !text(value.name, 1, 120) || !text(value.email, 3, 254) ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.email) ||
+    !text(value.name, 1, 120) || !(typeof value.email === "string" && ((text(value.email, 3, 254) && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.email)) || (value.email === "" && value.source === "website" && typeof value.phone === "string" && /^[+\d\s().-]+$/.test(value.phone) && value.phone.replace(/\D/g, "").length >= 7))) ||
     !text(value.businessType, 2, 80) || !text(value.enquiry, 10, 4_000) ||
     typeof value.id !== "string" || !uuid(value.id) ||
     typeof value.status !== "string" || !["new", "draft", "approved", "archived"].includes(value.status) ||
@@ -127,7 +126,7 @@ function savedLead(value: unknown): Lead {
     (value.business !== undefined && !text(value.business, 0, 160)) ||
     (value.source !== undefined && value.source !== "manual" && value.source !== "website") ||
     (value.processingError !== undefined && value.processingError !== null && !text(value.processingError, 1, 500)) ||
-    (value.phone !== undefined && (!text(value.phone, 7, 40) || !/^[+\d\s().-]+$/.test(value.phone) || value.phone.replace(/\D/g,"").length<7)) ||
+    (value.phone !== undefined && value.phone !== "" && (!text(value.phone, 7, 40) || !/^[+\d\s().-]+$/.test(value.phone) || value.phone.replace(/\D/g,"").length<7)) ||
     (value.challenge !== undefined && !text(value.challenge, 1, 100)) ||
     (value.preferredCallTime !== undefined && !text(value.preferredCallTime, 0, 160)) ||
     (value.callbackConsent !== undefined && typeof value.callbackConsent !== "boolean") ||

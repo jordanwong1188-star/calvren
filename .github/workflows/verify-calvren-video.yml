@@ -23,7 +23,7 @@ jobs:
           set -euo pipefail
           for asset in media/electrician-at-work.jpg media/craft-workshop.jpg media/service-workshop.jpg fonts/manrope-variable.woff2; do
             test -s "public/$asset"
-            grep -q "$asset" public/index.html
+            grep -q "$asset" public/*.html
           done
           grep -q "manrope-variable.woff2" public/styles.css
           test -s public/fonts/Manrope-OFL.txt
@@ -44,7 +44,7 @@ jobs:
           test "$ready" = true
           curl -fsSL --max-time 20 "https://calvren.ca/?design-check=$GITHUB_SHA" -o /tmp/calvren-home.html
           for asset in media/electrician-at-work.jpg media/craft-workshop.jpg media/service-workshop.jpg fonts/manrope-variable.woff2; do
-            grep -q "$asset" /tmp/calvren-home.html
+            if [[ "$asset" == media/electrician-at-work.jpg || "$asset" == fonts/* ]]; then grep -q "$asset" /tmp/calvren-home.html; fi
             curl -fsSL --max-time 30 "https://calvren.ca/$asset?design-check=$GITHUB_SHA" -o /tmp/calvren-live-asset
             cmp "public/$asset" /tmp/calvren-live-asset
           done
