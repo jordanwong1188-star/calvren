@@ -38,11 +38,11 @@ test("editorial motion is active only on public marketing pages",()=>{
   assert.ok(!motionJs.includes("innerHTML"),"Don't split or replace SEO or screen-reader text");
 });
 
-test("picture-free marketing keeps cards, text-led panel, and audit CTA",()=>{
+test("editorial marketing keeps focused cards and audit CTA",()=>{
   const solutions=home.slice(home.indexOf('id="solutions"'),home.indexOf('id="demo"'));
   assert.equal((solutions.match(/<article class="solution-card">/g)||[]).length,3);
   assert.ok(!solutions.includes("<img"),"All stock photos must be removed");
-  assert.ok(!receptionist.includes("<img"),"Receptionist must be photo-free too");
+  assert.ok(receptionist.includes("/media/service-workshop.jpg"),"Receptionist uses local trade photography");
   assert.ok(!solutions.includes("solution-photo"));
   assert.ok(!solutions.includes('class="solution-icon"'));
   assert.ok(receptionist.includes("receptionist-workday-note"));
