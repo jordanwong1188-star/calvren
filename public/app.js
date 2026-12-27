@@ -1,6 +1,6 @@
-import { scenarios, previewEnquiry } from "./demo-engine.js";
+import { scenarios, previewEnquiry } from "./demo-engine.js?v=20261227-polish";
 const $ = (id) => document.getElementById(id);
-let selectedScenario = "real-estate";
+let selectedScenario = "local-services";
 let lastResult = null;
 function setStatus(message) { $("demo-announcement").textContent = message; }
 function updateCount() { $("character-count").textContent = $("enquiry").value.length.toLocaleString() + " / 2,000"; }
@@ -27,15 +27,10 @@ $("demo-form").addEventListener("submit", (event) => {
     $("next-action").textContent = lastResult.nextAction;
     $("lead-tags").replaceChildren(...lastResult.tags.map((tag) => { const node = document.createElement("span"); node.className = "tag"; node.textContent = tag; return node; }));
     $("demo-empty").hidden = true; $("demo-results").hidden = false; $("demo-error").hidden = true;
-    $("demo-state").textContent = "EXAMPLE PREPARED"; $("copy-reply").textContent = "Copy draft";
+    $("demo-state").textContent = "EXAMPLE PREPARED";
     setStatus("Example prepared. Lead type: " + lastResult.intent + ". A reply draft and proposed next action are ready for review.");
     window.calvrenTrackEvent?.("demo_started");
   } catch (error) { $("demo-error").textContent = error.message; $("demo-error").hidden = false; }
-});
-$("copy-reply").addEventListener("click", async () => {
-  if (!lastResult) return;
-  try { await navigator.clipboard.writeText(lastResult.replyDraft); $("copy-reply").textContent = "Copied"; setStatus("Reply draft copied."); }
-  catch { setStatus("Copy is unavailable in this browser. Select the draft text to copy it."); $("copy-reply").textContent = "Select text to copy"; }
 });
 $("download-result").addEventListener("click", () => {
   if (!lastResult) return;
@@ -47,27 +42,22 @@ $("download-result").addEventListener("click", () => {
 let estimatorTracked=false;
 const cad=value=>new Intl.NumberFormat("en-CA",{style:"currency",currency:"CAD",maximumFractionDigits:0}).format(value);
 function updateEstimate(interacted=false) {
-  const tasks=Number($("monthly-tasks").value),minutes=Number($("minutes-per-task").value);
-  const share=Number($("automation-share").value)/100,review=Number($("review-minutes").value);
-  const hourly=Number($("hourly-value").value),plan=Number($("estimate-plan").value);
-  const totalHours=tasks*minutes/60;
-  const freedHours=Math.max(0,tasks*share*(minutes-review)/60);
-  const value=freedHours*hourly,difference=value-plan;
-  $("tasks-value").value=String(tasks);$("minutes-value").value=String(minutes);
-  $("share-value").value=String(Math.round(share*100))+"%";$("review-value").value=String(review);
-  $("hourly-value-display").value=cad(hourly);
-  $("hours-result").textContent=totalHours.toFixed(1);
-  $("saved-hours").textContent=freedHours.toFixed(1)+" hours";
+  const missed=Number($("missed-enquiries").value);
+  $("extra-jobs").max=String(missed);
+  const jobs=Math.min(missed,Number($("extra-jobs").value));
+  $("extra-jobs").value=String(jobs);
+  const profit=Number($("job-profit").value),value=jobs*profit,difference=value-349;
+  $("missed-value").value=String(missed);$("jobs-value").value=String(jobs);$("profit-value").value=cad(profit);
   $("monthly-value").textContent=cad(value);
   $("comparison-result").textContent=(difference<0?"−":"+")+cad(Math.abs(difference));
-  $("comparison-note").textContent=difference>=0
-    ?"Illustrative labour-time value exceeds the monthly plan fee. This is not guaranteed cash savings."
-    :"Illustrative labour-time value is below the monthly plan fee. Response speed and reliability may still matter.";
+  $("admin-estimate").textContent="Potential evening admin saved: about "+(missed/3).toFixed(1)+" hours, assuming 20 minutes per missed enquiry.";
   if(interacted&&!estimatorTracked){estimatorTracked=true;window.calvrenTrackEvent?.("estimator_used");}
 }
-for(const id of ["monthly-tasks","minutes-per-task","automation-share","review-minutes","hourly-value"])
-  $(id).addEventListener("input",()=>updateEstimate(true));
-$("estimate-plan").addEventListener("change",()=>updateEstimate(true));
+for(const id of ["missed-enquiries","extra-jobs","job-profit"])$(id).addEventListener("input",()=>updateEstimate(true));
 updateCount(); updateEstimate();
 const initialScenario=new URLSearchParams(location.search).get("scenario");
 if(Object.hasOwn(scenarios,initialScenario))document.querySelector('[data-scenario="'+initialScenario+'"]')?.click();
+$("demo-form").requestSubmit();
+document.getElementById("approve-example")?.addEventListener("click",()=>{
+  document.getElementById("approval-example-status").textContent="Example approved. Tomorrow at 1:30 PM — no real appointment was created.";
+});

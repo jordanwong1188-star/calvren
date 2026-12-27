@@ -37,10 +37,10 @@ test("scroll animation respects visitor controls and does not hide content witho
 test("marketing uses credited photographs and focused service sections",()=>{
   const home=read("public/index.html"),receptionist=read("public/ai-receptionist.html");
   for(const [name,html] of [["home",home],["receptionist",receptionist]]){
-    if(name==="home"){assert.match(html,/electrician-at-work.jpg/);assert.match(html,/Annas Zakaria/);}else assert.ok(html.includes("/media/service-workshop.jpg"));
+    if(name==="home"){assert.match(html,/electrician-at-work.jpg/);}else assert.ok(html.includes("/media/service-workshop.jpg"));
     assert.ok(!html.includes("images.unsplash.com"),name+" should not load stock photos");
   }
-  const section=home.slice(home.indexOf('id="solutions"'),home.indexOf('id="demo"'));
+  const section=home.slice(home.indexOf('id="solutions"'),home.indexOf('id="savings-estimator"'));
   assert.equal((section.match(/class="solution-card"/g)||[]).length,3);
   assert.ok(!section.includes("solution-photo"));
   assert.ok(receptionist.includes('class="receptionist-workday-note section-wrap"'));

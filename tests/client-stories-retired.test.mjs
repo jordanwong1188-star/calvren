@@ -43,5 +43,6 @@ test("named feedback preserves supplied ratings without presenting hypothetical 
   assert.equal((ratings.match(/aria-label="4\.5 out of 5 stars"/g)||[]).length,1);
   assert.equal((ratings.match(/>Example workflow</g)||[]).length,0);
   assert.match(ratings,/Ratings shared with Calvren/);
-  assert.doesNotMatch(ratings,/<blockquote|itemprop="reviewBody"|data-verified/);
+  assert.equal((ratings.match(/<blockquote/g)||[]).length,3);
+  assert.doesNotMatch(ratings,/itemprop="reviewBody"|data-verified/);
 });

@@ -83,7 +83,7 @@ export async function notifyFormOwner(
       method:"POST",
       headers:{"Authorization":"Bearer "+apiKey,"Content-Type":"application/json",
         "Idempotency-Key":"calvren-public-form-"+id},
-      body:JSON.stringify({from,to:[recipient],reply_to:String(data.email),subject,text:lines.join("\n")}),
+      body:JSON.stringify({from,to:[recipient],...(data.email?{reply_to:String(data.email)}:{}),subject,text:lines.join("\n")}),
       signal:AbortSignal.timeout(3500),redirect:"error"
     });
     if(!response.ok)console.warn(JSON.stringify({event:"calvren_form_notification_provider_rejected",id,status:response.status}));
@@ -111,14 +111,14 @@ export async function handlePublicForm(request: Request, deps: FormDependencies)
     if (new Set(keys).size!==keys.length) throw new FormError(400,"Duplicate form fields.");
     const name=form.get("form-name");
     if (!["workflow-enquiry","project-enquiry","client-insight"].includes(name || "")) throw new FormError(400,"Unknown form.");
-    if (form.get("website")?.trim()) return json({ok:true}); // Quietly discard honeypot traffic.
+    if (form.get("website")?.trim() || form.get("company_fax_ext")?.trim() || form.get("_gotcha")?.trim()) return json({ok:true}); // Quietly discard honeypot traffic.
     const field=(key:string,min:number,max:number) => {
       const value=(form.get(key)||"").trim();
       if(value.length<min||value.length>max||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value))throw new FormError(400,"Check the "+key+" field.");
       return value;
     };
-    const email=field("email",3,254).toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new FormError(400,"Use a valid email.");
+    const email=field("email",name==="client-insight"?3:0,254).toLowerCase();
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new FormError(400,"Use a valid email.");
     const stamp=new Date().toISOString();
     const common={name:field("name",1,120),email};
     let data: Record<string,unknown>, prefix: string;
@@ -134,6 +134,7 @@ export async function handlePublicForm(request: Request, deps: FormDependencies)
       if(form.get("consent")!=="yes")throw new FormError(400,"Consent to process your enquiry is required.");
 
       const phone=field("phone",0,40);
+      if(!email&&!phone)throw new FormError(400,"Enter a phone number or email address.");
       if(phone&&(!/^[+\d\s().-]+$/.test(phone)||phone.replace(/\D/g,"").length<7))
         throw new FormError(400,"Use a valid callback phone number.");
       // The main consent covers contact about the requested audit; a phone is optional.
@@ -161,7 +162,7 @@ export async function handlePublicForm(request: Request, deps: FormDependencies)
       prefix="leads/";
     }
     // An aggregate cap also protects direct backend requests with spoofed forwarding headers.
-    for(const [key,maximum,window] of [["global",100,3600],["ip:"+deps.ip,10,3600],["email:"+email,5,86400]] as const){
+    for(const [key,maximum,window] of [["global",100,3600],["ip:"+deps.ip,10,3600],["contact:"+(email||String(data.phone)),5,86400]] as const){
       if(!await deps.repository.consumeRateLimit(hash("forms:"+key),maximum,window,stamp))throw new FormError(429,"Too many submissions. Please try later or email Calvren support.");
     }
     // Browser retries reuse the same optional request key; hash binds it to the same submission.
@@ -184,7 +185,7 @@ export async function handlePublicForm(request: Request, deps: FormDependencies)
     // Resend must be configured with a verified sender domain; otherwise save succeeds
     // without claiming that an email was delivered to the visitor.
     let acknowledgement:"accepted"|"unavailable"="unavailable";
-    if(write.modified){
+    if(write.modified&&email){
       try{
         const sent=await sendClientMail(deps.env||(()=>undefined),email,
           name==="client-insight"?"feedback_received":"enquiry_received",{

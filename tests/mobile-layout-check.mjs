@@ -16,7 +16,15 @@ for(const [engine,type] of Object.entries({chromium,webkit})){
    await page.evaluate(()=>document.fonts.ready);
    assert.ok(await page.evaluate(()=>document.fonts.check('500 16px Manrope')),path+' locally served font');
    if(path==='/'){
-    for(const selector of ['.work-photo img','.editorial-image-wide img','.editorial-image-detail img']){
+    assert.equal(await page.locator('#rating-evergreen').locator('..').count(),1);
+    assert.equal(await page.locator('[aria-labelledby="rating-evergreen"] svg').count(),5);
+    assert.match(await page.locator('h1').textContent(),/job\? We’ll handle the/);
+    assert.equal(await page.locator('.brand-journey,.work-editorial').count(),0);
+    assert.equal(await page.locator('#reviews').evaluate(el=>el.compareDocumentPosition(document.querySelector('#pricing')) & Node.DOCUMENT_POSITION_FOLLOWING),4);
+    assert.equal(await page.locator('#contact-form [name="company_fax_ext"]').isVisible(),false);
+    assert.equal(await page.locator('#site-navigation > a').allTextContents().then(x=>x.join('|')),'Demo|Pricing|Contact|Client login');
+
+    for(const selector of ['.work-photo img']){
      await page.locator(selector).scrollIntoViewIfNeeded();
      await page.waitForFunction(sel=>{const img=document.querySelector(sel);return img.complete&&img.naturalWidth>0;},selector);
     }

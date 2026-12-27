@@ -4,13 +4,15 @@ const desktop=matchMedia("(min-width:861px) and (hover:hover) and (pointer:fine)
 const panel=document.getElementById("studio-example");
 const controls=[...document.querySelectorAll("[data-studio-example]")];
 const examples={
- quote:{channel:"Website enquiry",customer:"Hi, could I get a quote for a service next week?",reply:"Of course. What service do you need, and what day works best for you?",outcome:"Enquiry ready for review",detail:"Collect details before your team prepares a quote."},
+ quote:{channel:"Website enquiry",customer:"Hi, our kitchen breaker keeps tripping and two outlets stopped working. Do you have an electrician available in Burnaby tomorrow?",reply:"Thanks for reaching out—we cover Burnaby. Could you reply with your street/postal code and a quick photo of the breaker panel? We have an opening tomorrow at 1:30 PM.",outcome:"Sent to owner · Example lead",detail:"Electrical repair · Burnaby · Urgent — owner review required."},
  call:{channel:"Phone enquiry",customer:"Hi, I’m calling about your availability this Friday.",reply:"I can take your request. What service are you looking for, and how can the team reach you?",outcome:"Callback request captured",detail:"A configured receptionist can record the request for your team."},
  booking:{channel:"Customer message",customer:"Could I move my Tuesday appointment to Thursday?",reply:"I can help collect the details. What time on Thursday would suit you?",outcome:"Change request ready for review",detail:"Your team or agreed booking workflow confirms availability."}
 };
 let activeAnimation=null,gsapApi=null;
 function stopAnimation(){activeAnimation?.kill?.();activeAnimation?.cancel?.();activeAnimation=null;if(panel){panel.style.removeProperty("opacity");panel.style.removeProperty("transform");}}
 function choose(key){
+ const approval=document.getElementById("approve-example"),status=document.getElementById("approval-example-status");
+ if(approval)approval.hidden=key!=="quote";if(status)status.textContent="";
  if(!panel||!Object.hasOwn(examples,key))return;
  controls.forEach(node=>node.setAttribute("aria-pressed",String(node.dataset.studioExample===key)));
  stopAnimation();

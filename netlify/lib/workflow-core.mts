@@ -114,8 +114,7 @@ function savedLead(value: unknown): Lead {
     "phone", "challenge", "preferredCallTime", "callbackConsent", "utmSource", "utmMedium", "utmCampaign",
     "salesStage", "salesNote", "nextFollowUpAt"];
   if (Object.keys(value).some(key => !allowed.includes(key)) ||
-    !text(value.name, 1, 120) || !text(value.email, 3, 254) ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.email) ||
+    !text(value.name, 1, 120) || !(typeof value.email === "string" && ((text(value.email, 3, 254) && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.email)) || (value.email === "" && value.source === "website" && typeof value.phone === "string" && /^[+\d\s().-]+$/.test(value.phone) && value.phone.replace(/\D/g, "").length >= 7))) ||
     !text(value.businessType, 2, 80) || !text(value.enquiry, 10, 4_000) ||
     typeof value.id !== "string" || !uuid(value.id) ||
     typeof value.status !== "string" || !["new", "draft", "approved", "archived"].includes(value.status) ||
