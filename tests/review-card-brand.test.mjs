@@ -17,7 +17,7 @@ test("review cards preserve existing ratings without decorative customer logos",
   assert.ok(cards[2].includes("4.5/5") && cards[2].includes('aria-label="4.5 out of 5 stars"'));
   assert.ok(!cards[2].includes("Pending confirmation"));
   assert.ok(!/ShinerBros/i.test(section));
-  assert.ok(section.includes("Ratings shared directly with Calvren."));
+  assert.ok(section.includes("Ratings shared with Calvren."));
   assert.ok(!section.includes("rating-context"));
 });
 test("review grid and half-star preview have responsive CSS", () => {
