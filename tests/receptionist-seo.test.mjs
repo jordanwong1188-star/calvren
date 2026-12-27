@@ -30,7 +30,7 @@ test("AI receptionist is quote-only and never advertises the retired checkout",(
   }
   assert.ok(!page.includes("CA$425/month"),"Receptionist must be custom-quoted");
   assert.ok(!billing.includes('data-select-plan="receptionist"'));
-  assert.ok(billing.includes("Get a custom AI Receptionist quote"));
+  assert.ok(billing.includes("Get a phone answering quote"));
   for(const existing of ["CA$275","CA$499","CA$775","CA$150","CA$200","CA$300"])
     assert.ok(home.includes(existing),"Preserve existing pricing "+existing);
   assert.equal((home.match(/class="calvren-tier(?: |")/g)||[]).length,3,"Keep exactly three standard subscriptions");
@@ -74,9 +74,9 @@ test("receptionist enquiry uses existing validated Formspree lead form",()=>{
   assert.ok(contact.includes('id="project-form"'));
   assert.ok(contact.includes('action="https://formspree.io/f/xrperqkk"'));
   assert.ok(shared.includes('"ai-receptionist"'));
-  assert.ok(shared.includes('AI receptionist custom quote request — Calvren'));
-  assert.ok(shared.includes('custom quote for Calvren’s AI receptionist'));
-  assert.ok(shared.includes('I’m interested in a custom quote for Calvren’s AI receptionist. Please share the pricing and setup options for my business.'));
+  assert.ok(shared.includes('phone receptionist custom quote request — Calvren'));
+  assert.ok(shared.includes('custom quote for Calvren’s phone receptionist'));
+  assert.ok(shared.includes('I’m interested in a custom quote for Calvren’s phone receptionist. Please share the pricing and setup options for my business.'));
   assert.ok(!shared.includes('I’d like to discuss our expected call volume'));
 
   assert.ok(!shared.includes('AI receptionist at CA$425/month'));

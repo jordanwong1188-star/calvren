@@ -34,10 +34,10 @@ test("scroll animation respects visitor controls and does not hide content witho
     assert.ok(!js.includes(fragment),"Don't hijack scrolling or schedule continuous animation: "+fragment);
 });
 
-test("marketing pages use clean text-led sections without stock photography",()=>{
+test("marketing uses one credited photograph and focused service sections",()=>{
   const home=read("public/index.html"),receptionist=read("public/ai-receptionist.html");
   for(const [name,html] of [["home",home],["receptionist",receptionist]]){
-    assert.ok(!html.includes("<img"),name+" should contain no visible image elements");
+    if(name==="home"){assert.match(html,/electrician-at-work.jpg/);assert.match(html,/Annas Zakaria/);}else assert.ok(!html.includes("<img"));
     assert.ok(!html.includes("images.unsplash.com"),name+" should not load stock photos");
   }
   const section=home.slice(home.indexOf('id="solutions"'),home.indexOf('id="demo"'));

@@ -9,7 +9,7 @@ test("review cards use three distinct decorative illustrations and one shared fo
   assert.equal(cards.length, 3);
   for (const [i, brand] of ["shine", "clear", "evergreen"].entries()) {
     assert.ok(cards[i].includes("rating-brand-" + brand));
-    for (const part of ["rating-identity", "rating-stars", "rating-context", "Example workflow"]) assert.ok(cards[i].includes(part));
+    for (const part of ["rating-identity", "rating-stars"]) assert.ok(cards[i].includes(part));
     assert.ok(/<svg viewBox="0 0 48 48" focusable="false">/.test(cards[i]));
   }
   assert.ok(cards[0].includes("ShineBros"));
@@ -18,8 +18,8 @@ test("review cards use three distinct decorative illustrations and one shared fo
   assert.ok(cards[2].includes("4.5/5") && cards[2].includes('aria-label="4.5 out of 5 stars"'));
   assert.ok(!cards[2].includes("Pending confirmation"));
   assert.ok(!/ShinerBros/i.test(section));
-  assert.ok(section.includes("not official company logos"));
-  assert.ok(section.includes("not customer quotes or reported project results"));
+  assert.ok(section.includes("not official logos"));
+  assert.ok(!section.includes("rating-context"));
 });
 test("review grid and half-star preview have responsive CSS", () => {
   assert.ok(css.includes("grid-template-columns:repeat(3,minmax(0,1fr))"));

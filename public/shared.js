@@ -122,11 +122,11 @@ const workflows={
   "real-estate":{industry:"Real estate",message:"I’d like help organising property enquiries and preparing replies for review."},
   "local-services":{industry:"Local services",message:"I’d like help organising quote requests and collecting the details needed before quoting."},
   professional:{industry:"Professional services",message:"I’d like help preparing client intake summaries and initial reply drafts."},
-  "ai-receptionist":{industry:"",message:"I’m interested in a custom quote for Calvren’s AI receptionist. Please share the pricing and setup options for my business."}
+  "ai-receptionist":{industry:"",message:"I’m interested in a custom quote for Calvren’s phone receptionist. Please share the pricing and setup options for my business."}
 };
 if(enquiry&&Object.hasOwn(workflows,workflow)){
   enquiry.querySelector('[name="workflow"]').value=workflow;
   enquiry.querySelector('[name="industry"]').value=workflows[workflow].industry;
   enquiry.querySelector('[name="message"]').value=workflows[workflow].message;
-  if(workflow==="ai-receptionist")enquiry.querySelector('[name="subject"]').value="AI receptionist custom quote request — Calvren";
+  if(workflow==="ai-receptionist")enquiry.querySelector('[name="subject"]').value="phone receptionist custom quote request — Calvren";
 }

@@ -18,7 +18,7 @@ test("search FAQ targets exist, no private search index or password storage",()=
   assert.match(read("public/usability.css"),/@media print/);
 });
 
-test("mobile navigation moves utility controls outside the closed menu",()=>{
+test("mobile navigation keeps utility controls within the accessible menu",()=>{
   assert.match(read("public/usability.js"),/menu\.before\(mobileTools\)/);
-  assert.match(read("public/usability.js"),/mobileTools\.append\(controls\)/);
+  assert.match(read("public/usability.js"),/\(nav\|\|header\)\?\.append\(controls\)/);
 });

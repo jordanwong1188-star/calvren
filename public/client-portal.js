@@ -258,7 +258,7 @@ function renderModuleEntitlements(info){
   if(!list)return;
   list.replaceChildren();
   const featureLabels=[
-    ["lead_response","AI lead response"],["booking","Appointment scheduling"],
+    ["lead_response","Enquiry replies"],["booking","Appointment scheduling"],
     ["follow_ups","Lead follow-up sequences"],["review_requests","Review requests"],
     ["monthly_reports","Monthly performance reports"],["custom_integrations","Custom integrations"],
     ["advanced_workflows","Advanced workflows"],["unified_inbox","Unified inbox"],

@@ -42,7 +42,7 @@ try{
   await form.locator('[type="submit"]').click();
   await page.waitForURL(/thanks/);
   assert.equal(submitted.get('workflow'),'ai-receptionist');
-  assert.match(submitted.get('subject'),/AI receptionist custom quote/);
+  assert.match(submitted.get('subject'),/phone receptionist custom quote/);
   assert.match(submitted.get('message'),/Our team/);
   for(const path of ['/contact.html','/ai-receptionist.html']){
     for(const width of [320,390,768,1440]){
@@ -50,10 +50,10 @@ try{
       await page.goto(origin+path,{waitUntil:'networkidle'});
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),path+' must not overflow at '+width);
       for(const theme of ['light','dark']){
-        if(theme==='dark')await page.getByRole('button',{name:'Dark mode',exact:true}).click();
+        if(theme==='dark'){if(width<=860)await page.locator('.menu-toggle').click();await page.getByRole('button',{name:'Dark mode',exact:true}).click();if(width<=860)await page.locator('.menu-toggle').click();}
         const result=await new AxeBuilder({page}).include(path.includes('contact')?'.contact-section':'.call-scenarios').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
         assert.deepEqual(result.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})),[],path+' new interaction accessibility at '+width+' '+theme);
-        if(theme==='dark')await page.getByRole('button',{name:'Light mode',exact:true}).click();
+        if(theme==='dark'){if(width<=860)await page.locator('.menu-toggle').click();await page.getByRole('button',{name:'Light mode',exact:true}).click();if(width<=860)await page.locator('.menu-toggle').click();}
       }
       if(width===390)await page.screenshot({path:'artifacts/'+(path.includes('contact')?'contact':'receptionist')+'-mobile.png'});
     }

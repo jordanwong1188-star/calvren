@@ -18,15 +18,15 @@ const form = document.getElementById('project-form');
 const modes = [...document.querySelectorAll('[data-enquiry-mode]')];
 if (form && modes.length) {
   const input = name => form.querySelector('[name="' + name + '"]');
-  const quoteMessage = 'I’m interested in a custom quote for Calvren’s AI receptionist. Please share the pricing and setup options for my business.';
+  const quoteMessage = 'I’m interested in a custom quote for Calvren’s phone receptionist. Please share the pricing and setup options for my business.';
   function selectMode(mode, initial = false) {
     const quote = mode === 'ai-receptionist';
     modes.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.enquiryMode === mode)));
     // Preserve existing industry attribution on first load and never erase customer-written text.
     if (quote) input('workflow').value = 'ai-receptionist';
     else if (!initial) input('workflow').value = '';
-    input('subject').value = quote ? 'AI receptionist custom quote request — Calvren' : 'New Calvren free lead audit request';
-    document.getElementById('enquiry-form-title').textContent = quote ? 'AI RECEPTIONIST · CUSTOM QUOTE' : 'FREE 10-MINUTE LEAD RESPONSE AUDIT';
+    input('subject').value = quote ? 'phone receptionist custom quote request — Calvren' : 'New Calvren free lead audit request';
+    document.getElementById('enquiry-form-title').textContent = quote ? 'PHONE RECEPTIONIST · CUSTOM QUOTE' : 'FREE 10-MINUTE LEAD RESPONSE AUDIT';
     document.getElementById('enquiry-form-intro').textContent = quote ? 'Tell us about your calls, business hours and booking tools. Requesting a quote is free.' : 'Tell us what you need help with. Phone and industry are optional.';
     input('message').placeholder = quote ? 'How do you handle calls today? What questions or booking requests should the receptionist help with?' : 'For example, our team is out on jobs and we struggle to respond to new enquiries quickly.';
     if (!quote && input('message').value === quoteMessage) input('message').value = '';
