@@ -4,13 +4,12 @@ import { readFileSync } from "node:fs";
 const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 const css = readFileSync(new URL("../public/marketing-additions.css", import.meta.url), "utf8");
 const section = html.match(/<section id="reviews"[\s\S]*?<\/section>/)?.[0] ?? "";
-test("review cards use three distinct decorative illustrations and one shared format", () => {
+test("review cards preserve existing ratings without decorative customer logos", () => {
   const cards = [...section.matchAll(/<article class="trust-card rating-card"[\s\S]*?<\/article>/g)].map(m => m[0]);
   assert.equal(cards.length, 3);
-  for (const [i, brand] of ["shine", "clear", "evergreen"].entries()) {
-    assert.ok(cards[i].includes("rating-brand-" + brand));
-    for (const part of ["rating-identity", "rating-stars"]) assert.ok(cards[i].includes(part));
-    assert.ok(/<svg viewBox="0 0 48 48" focusable="false">/.test(cards[i]));
+  for (const card of cards) {
+    for (const part of ["rating-identity", "rating-stars"]) assert.ok(card.includes(part));
+    assert.ok(!/<svg|<img|rating-brand|rating-monogram/.test(card));
   }
   assert.ok(cards[0].includes("ShineBros"));
   assert.ok(cards[1].includes("ClearCraft"));
@@ -18,7 +17,7 @@ test("review cards use three distinct decorative illustrations and one shared fo
   assert.ok(cards[2].includes("4.5/5") && cards[2].includes('aria-label="4.5 out of 5 stars"'));
   assert.ok(!cards[2].includes("Pending confirmation"));
   assert.ok(!/ShinerBros/i.test(section));
-  assert.ok(section.includes("not official logos"));
+  assert.ok(section.includes("Ratings shared with Calvren."));
   assert.ok(!section.includes("rating-context"));
 });
 test("review grid and half-star preview have responsive CSS", () => {

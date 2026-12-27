@@ -13,6 +13,14 @@ for(const [engine,type] of Object.entries({chromium,webkit})){
   const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
   for(const path of ['/','/contact.html','/ai-receptionist.html','/client.html','/payment.html']){
    await page.goto(origin+path,{waitUntil:'networkidle'});
+   await page.evaluate(()=>document.fonts.ready);
+   assert.ok(await page.evaluate(()=>document.fonts.check('500 16px Manrope')),path+' locally served font');
+   if(path==='/'){
+    for(const selector of ['.work-photo img','.editorial-image-wide img','.editorial-image-detail img']){
+     await page.locator(selector).scrollIntoViewIfNeeded();
+     await page.waitForFunction(sel=>{const img=document.querySelector(sel);return img.complete&&img.naturalWidth>0;},selector);
+    }
+   }
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),engine+' '+path+' overflow '+width);
    assert.doesNotMatch(await page.locator('body').innerText(),/\bAI\b/,path+' customer copy');
    if(width<=430){
