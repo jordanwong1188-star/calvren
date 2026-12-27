@@ -45,7 +45,7 @@ function fixture({member=null,clientId=null,subscriptionPrice=priceId,subscripti
     if(url.endsWith("/v1/prices/price_1UdQNVQ9mewkKyl5QjHsrRmy"))return Response.json({id:"price_1UdQNVQ9mewkKyl5QjHsrRmy",active:true,unit_amount:15000,currency:"cad",recurring:null});
     if(url.endsWith("/v1/prices/price_1UdQNXQ9mewkKyl5kPyVsg0a"))return Response.json({id:"price_1UdQNXQ9mewkKyl5kPyVsg0a",active:true,unit_amount:20000,currency:"cad",recurring:null});
     if(url.endsWith("/v1/prices/price_1UdQNYQ9mewkKyl5nvhwA3D1"))return Response.json({id:"price_1UdQNYQ9mewkKyl5nvhwA3D1",active:true,unit_amount:30000,currency:"cad",recurring:null});
-    if(url.endsWith("/v1/prices/"+priceId))return Response.json({id:priceId,active:true,unit_amount:27500,
+    if(url.endsWith("/v1/prices/"+priceId))return Response.json({id:priceId,active:true,unit_amount:34900,
       currency:"cad",recurring:{interval:"month",interval_count:1}});
     if(url.endsWith("/v1/prices/price_growth123"))return Response.json({id:"price_growth123",active:true,unit_amount:49900,
       currency:"cad",recurring:{interval:"month",interval_count:1}});
@@ -56,7 +56,7 @@ function fixture({member=null,clientId=null,subscriptionPrice=priceId,subscripti
     if(url.endsWith("/v1/prices/price_1UaAOiQ9mewkKyl5NubJPt0S"))return Response.json({id:"price_1UaAOiQ9mewkKyl5NubJPt0S",active:true,unit_amount:49900,
       currency:"cad",recurring:{interval:"month",interval_count:1}});
     if(url.endsWith("/v1/prices/price_1UbeD4Q9mewkKyl5J9C8cuMe"))return Response.json({id:"price_1UbeD4Q9mewkKyl5J9C8cuMe",active:true,unit_amount:24900,currency:"cad",recurring:{interval:"month",interval_count:1}});
-    if(url.endsWith("/v1/prices/price_1UdENaQ9mewkKyl5MBpGJDZS"))return Response.json({id:"price_1UdENaQ9mewkKyl5MBpGJDZS",active:true,unit_amount:27500,currency:"cad",recurring:{interval:"month",interval_count:1}});
+    if(url.endsWith("/v1/prices/price_1UrEI5Q9mewkKyl5csOMAoFk"))return Response.json({id:"price_1UrEI5Q9mewkKyl5csOMAoFk",active:true,unit_amount:34900,currency:"cad",recurring:{interval:"month",interval_count:1}});
     if(url.endsWith("/v1/prices/price_1UbeD6Q9mewkKyl5iEgpMMQm"))return Response.json({id:"price_1UbeD6Q9mewkKyl5iEgpMMQm",active:true,unit_amount:49900,currency:"cad",recurring:{interval:"month",interval_count:1}});
     if(url.endsWith("/v1/prices/price_1UbeD7Q9mewkKyl5szjSTpZ6"))return Response.json({id:"price_1UbeD7Q9mewkKyl5szjSTpZ6",active:true,unit_amount:77500,currency:"cad",recurring:{interval:"month",interval_count:1}});
     if(url.endsWith("/v1/subscriptions/"+subId))return Response.json({
@@ -86,8 +86,8 @@ test("billing public price only comes from configured Stripe price",async()=>{
   assert.equal(response.status,200);
   const value=await response.json();
   assert.equal(value.ready,true);
-  assert.equal(value.amount,27500);
-  assert.equal(value.first_payment,42500);
+  assert.equal(value.amount,34900);
+  assert.equal(value.first_payment,49900);
   assert.equal(value.plans.starter.ready,true);
   assert.equal(value.plans.growth.ready,false);
   assert.equal(value.plans.pro.checkout,"subscription");
@@ -356,8 +356,8 @@ test("live Stripe prices remain pinned to the three verified new recurring catal
   const data=await response.json();
   assert.equal(data.ready,true);
   assert.equal(data.test_mode,false);
-  assert.equal(data.plans.starter.amount,27500);
-  assert.ok(f.calls.some(call=>call.url.endsWith("/v1/prices/price_1UdENaQ9mewkKyl5MBpGJDZS")));
+  assert.equal(data.plans.starter.amount,34900);
+  assert.ok(f.calls.some(call=>call.url.endsWith("/v1/prices/price_1UrEI5Q9mewkKyl5csOMAoFk")));
   assert.equal(data.plans.growth.ready,true);
   assert.equal(data.plans.pro.ready,true);
   assert.ok(f.calls.some(call=>call.url.endsWith("/v1/prices/price_1UbeD6Q9mewkKyl5iEgpMMQm")));

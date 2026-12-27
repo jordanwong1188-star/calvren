@@ -31,7 +31,7 @@ test("AI receptionist is quote-only and never advertises the retired checkout",(
   assert.ok(!page.includes("CA$425/month"),"Receptionist must be custom-quoted");
   assert.ok(!billing.includes('data-select-plan="receptionist"'));
   assert.ok(billing.includes("Get a phone answering quote"));
-  for(const existing of ["CA$275","CA$499","CA$775","CA$150","CA$200","CA$300"])
+  for(const existing of ["CA$349","CA$499","CA$775","CA$150","CA$200","CA$300"])
     assert.ok(home.includes(existing),"Preserve existing pricing "+existing);
   assert.equal((home.match(/class="calvren-tier(?: |")/g)||[]).length,3,"Keep exactly three standard subscriptions");
 });

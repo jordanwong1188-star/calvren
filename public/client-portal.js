@@ -58,7 +58,7 @@ if(new URLSearchParams(location.search).get("plan")==="receptionist")location.re
 let selectedPlan=["starter","growth","pro"].includes(chosen)?chosen:"starter";
 let planAvailability={starter:false,growth:false,pro:false};
 const planLabels={starter:"Starter",growth:"Growth",pro:"Pro"};
-let planAmounts={starter:27500,growth:49900,pro:77500};
+let planAmounts={starter:34900,growth:49900,pro:77500};
 let planSetupAmounts={starter:15000,growth:20000,pro:30000};
 function selectBillingPlan(plan){
   if(!Object.hasOwn(planLabels,plan))return;
