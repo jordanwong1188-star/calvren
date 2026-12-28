@@ -1,7 +1,7 @@
 .simple-home .landing-hero .hero-copy {
   grid-column: 1 / -1;
   min-height: clamp(465px, 40vw, 620px);
-  background: linear-gradient(90deg, #071612f5, #091919dc 30%, #0b182c55 60%, transparent 78%), url("/media/hvac-field-inspection.webp") center 51% / cover no-repeat, #152b29;
+  background: linear-gradient(90deg, #071612f5, #091919dc 30%, #0b182c55 60%, transparent 78%), url("/media/coastal-sunset.webp") center 51% / cover no-repeat, #152b29;
 }
 .simple-home .landing-hero .hero-title { max-width: 16ch; }
 .simple-home .landing-hero .hero-description { max-width: 43ch; color: #f1f4ec; }
@@ -10,6 +10,6 @@
 @media (max-width: 640px) {
   .simple-home .landing-hero .hero-copy {
     padding: clamp(170px, 49vw, 260px) 22px 28px;
-    background: linear-gradient(0deg, #091916 4%, #091916f5 38%, #091916b8 61%, transparent 84%), url("/media/hvac-field-inspection.webp") 88% top / auto 72% no-repeat, #091916;
+    background: linear-gradient(0deg, #091916 4%, #091916f5 38%, #091916b8 61%, transparent 84%), url("/media/coastal-sunset.webp") 88% top / auto 72% no-repeat, #091916;
   }
 }
