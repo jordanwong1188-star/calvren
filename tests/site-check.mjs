@@ -33,7 +33,7 @@ try{
   for(let attempt=0;attempt<(sourcePreview?1:32);attempt++){
     const responses=await Promise.all(["/","/contact.html","/admin.html"].map(path=>context.request.get(site+path)));
     const html=await Promise.all(responses.map(response=>response.text()));
-    if(responses.every(response=>response.status()===200)&&html.every((body,index)=>body.includes('name="calvren-version" content="'+(index===0?"simple-video-v2":version)+'"'))){ready=true;break;}
+    if(responses.every(response=>response.status()===200)&&html.every((body,index)=>body.includes('name="calvren-version" content="'+(index===0?"calvren-bento-v1":version)+'"'))){ready=true;break;}
     if(!sourcePreview)await delay(15000);
   }
   assert.ok(ready,"New Netlify deployment was not published within eight minutes.");

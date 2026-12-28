@@ -35,7 +35,8 @@
   color: #d7e4da;
 }
 
-.landing-hero .hero-copy .eyebrow { color: #c7d9b6; }
+.simple-home .landing-hero .hero-copy .eyebrow,
+html[data-cv-theme=dark] .simple-home .landing-hero .hero-copy .eyebrow { color: #c7d9b6; }
 .landing-hero .hero-copy .text-link { color: #f8f7ef; text-underline-offset: 5px; }
 .landing-hero .hero-actions { gap: 14px 22px; }
 .landing-hero .hero-actions .button { border-radius: 10px; }
