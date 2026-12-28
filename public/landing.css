@@ -1,0 +1,125 @@
+.simple-home .landing-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 12px;
+  padding-block: 34px 18px;
+}
+
+.landing-hero .hero-copy,
+.landing-hero .work-photo,
+.landing-paths a {
+  border-radius: 20px;
+}
+
+.simple-home .landing-hero .hero-copy {
+  max-width: none;
+  padding: clamp(26px, 4vw, 60px);
+  background: radial-gradient(ellipse at 95% 105%, #315743, transparent 65%), #163b31;
+  border: 1px solid #466756;
+  color: #f7f7f2;
+}
+
+.simple-home .landing-hero .hero-title {
+  max-width: 13ch;
+  margin: 17px 0 20px;
+  font-size: clamp(44px, 5.25vw, 77px);
+  font-weight: 550;
+  line-height: 1.02;
+  color: inherit;
+  text-wrap: initial;
+}
+
+.simple-home .landing-hero .hero-description,
+.simple-home .landing-hero .hero-cta-note {
+  color: #d7e4da;
+}
+
+.landing-hero .hero-copy .eyebrow { color: #c7d9b6; }
+.landing-hero .hero-copy .text-link { color: #f8f7ef; text-underline-offset: 5px; }
+.landing-hero .hero-actions { gap: 14px 22px; }
+.landing-hero .hero-actions .button { border-radius: 10px; }
+
+.landing-hero .work-photo {
+  position: relative;
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  aspect-ratio: auto;
+}
+
+.landing-hero .work-photo img {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  object-position: center 43%;
+}
+
+.landing-paths {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1.1fr 1.22fr .9fr;
+  gap: 12px;
+}
+
+.landing-paths a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: space-between;
+  gap: 17px 12px;
+  min-height: 124px;
+  padding: 20px 22px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color .2s, background-color .2s;
+}
+
+.landing-paths a:nth-child(2) { background: #1e4539; border-color: #416050; color: #f7f7f2; }
+.landing-paths a:hover, .landing-paths a:focus-visible { border-color: #ad461f; }
+.landing-paths a > span:first-child { grid-column: 1 / -1; font-size: 12px; }
+.landing-paths strong { align-self: center; font-size: clamp(16px, 1.7vw, 24px); font-weight: 600; letter-spacing: -.035em; }
+.landing-arrow { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid currentColor; border-radius: 50%; }
+
+.simple-home .studio-stage {
+  border-radius: 22px;
+  background: radial-gradient(ellipse at 94% 10%, #526b49, transparent 64%), #163b31;
+  box-shadow: 0 20px 50px #163b3124;
+}
+
+.simple-home .studio-stage .studio-message {
+  color: #f7f7f2;
+  border-color: #e0f0d448;
+  background: #c0e0ca17;
+  backdrop-filter: blur(14px);
+}
+
+.simple-home .studio-stage .studio-reply { background: #dceac529; }
+.simple-home .studio-stage .studio-message-label { color: #e0ecd8; }
+
+.simple-home .work-editorial-heading { align-items: end; }
+.simple-home .work-editorial-heading h2 { max-width: 17ch; margin: 0; }
+.simple-home .work-editorial-heading p { color: var(--muted); max-width: 29ch; }
+.simple-home .work-editorial-grid { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 12px; }
+.simple-home .editorial-image { height: clamp(280px, 35vw, 470px); margin: 0; border-radius: 20px; }
+.simple-home .landing-photo-credits { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--muted); }
+.landing-photo-credits a { text-decoration: underline; text-underline-offset: 3px; }
+.simple-home #workflow-preview { scroll-margin-top: 88px; }
+
+@media (max-width: 860px) {
+  .simple-home .landing-hero { padding-top: 18px; }
+  .simple-home .landing-hero .hero-title { font-size: clamp(40px, 6.5vw, 56px); }
+  .landing-paths a { padding: 16px; }
+}
+
+@media (max-width: 640px) {
+  .simple-home .landing-hero { grid-template-columns: 1fr; }
+  .landing-hero .work-photo { aspect-ratio: 4 / 3; }
+  .landing-paths { grid-template-columns: 1fr; gap: 8px; }
+  .landing-paths a { min-height: 84px; gap: 4px 10px; }
+  .simple-home .work-editorial-heading { display: grid; align-items: start; gap: 8px; }
+  .simple-home .work-editorial-grid { grid-template-columns: 1fr; }
+  .simple-home .editorial-image { height: clamp(230px, 65vw, 355px); }
+}
