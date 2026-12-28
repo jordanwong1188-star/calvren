@@ -1,0 +1,99 @@
+/* A shared reading rhythm for marketing, account and operations screens. */
+body {
+  font-family: "Manrope", system-ui, sans-serif;
+  font-kerning: normal;
+}
+body :is(h1, h2, h3, h4) {
+  font-family: inherit;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+body p { text-wrap: pretty; }
+body :is(p, li, label, button, a) { word-break: normal; }
+body :is(.document, .page-hero, .ob-intro, .conversion-wrap, .admin-wrap) > h1,
+body .receptionist-hero h1, body .contact-hero h1,
+.simple-home .landing-hero .hero-title {
+  font-weight: 600;
+  letter-spacing: -.038em;
+  line-height: 1.09;
+}
+.simple-home .landing-hero .hero-title {
+  max-width: 18ch;
+  margin-block: .25em .32em;
+}
+.simple-home .landing-hero .hero-title em { display: block; }
+body :is(.section-heading h2, .work-editorial-heading h2, .solution-card h3, .billing-card h2) {
+  letter-spacing: -.027em;
+  line-height: 1.2;
+}
+body :is(.hero-description, .page-hero p, .billing-intro, .section-heading p, .conversion-intro) {
+  max-inline-size: 59ch;
+  line-height: 1.65;
+}
+body .document > p { max-inline-size: 68ch; }
+body :is(.button, .auth-tab, label, .desk-nav button) { letter-spacing: 0; }
+body :is(.eyebrow, .ob-eyebrow), .simple-home .landing-hero .hero-copy .eyebrow {
+  font-size: .75rem;
+  font-weight: 650;
+  letter-spacing: .085em;
+  line-height: 1.45;
+}
+body :is(.studio-tabs button, .studio-message-label, .landing-paths a > span:first-child) {
+  font-size: .8125rem;
+  line-height: 1.4;
+}
+body .studio-message p { font-size: .9375rem; line-height: 1.55; }
+body .studio-outcome small, body .studio-preview-note { font-size: .8125rem; line-height: 1.55; }
+body :is(input, textarea, select, button) { font-family: inherit; }
+body :is(input, textarea, select):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+body table :is(td, th), body .billing-price { font-variant-numeric: tabular-nums; }
+
+/* Keep the account entry and its feedback on one reading axis. */
+.account-page .billing-main:has(#auth-panel:not([hidden])) {
+  max-width: 38rem;
+  margin-inline: auto;
+  padding: clamp(2rem, 5vw, 4rem) clamp(1rem, 4vw, 2.5rem);
+}
+.account-page #client-portal-heading h1 {
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  letter-spacing: -.035em;
+  line-height: 1.15;
+  margin-block: 0 .28em;
+}
+.account-page #auth-panel {
+  margin: 1.5rem 0 0;
+  padding: clamp(1.2rem, 4vw, 2rem);
+  border-radius: 16px;
+}
+.account-page #auth-panel .auth-tabs { margin-bottom: 1.35rem; }
+.account-page #auth-panel form { gap: .55rem; }
+.account-page #auth-panel h2 { font-size: 1.45rem; letter-spacing: -.025em; margin: 0 0 .45rem; }
+.account-page #auth-panel label { margin-top: .55rem; font-size: .875rem; font-weight: 650; }
+.account-page #auth-panel input { font-size: 1rem; min-height: 46px; }
+.account-page #auth-panel button[type=submit] { width: 100%; margin-top: .85rem; }
+.account-page #auth-panel .account-help { margin-top: 1.4rem; }
+.account-page #auth-panel .account-help p { margin: 0; }
+.account-page #auth-panel .account-help a + a { margin-inline-start: 1.2rem; }
+@media (max-width: 640px) {
+  body :is(input:not([type=checkbox]):not([type=radio]), textarea, select) { font-size: 1rem; }
+  .simple-home .landing-hero .hero-title { font-size: clamp(2.2rem, 9vw, 3rem); }
+}
+.account-page .account-password { position: relative; }
+.account-page .account-password input { padding-inline-end: 4.5rem; }
+.account-page .account-password .cv-password-toggle {
+  position: absolute;
+  inset-inline-end: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: auto;
+  min-height: 40px;
+  margin: 0;
+  padding-inline: .75rem;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+}
+.account-page #auth-panel button[type=submit] { justify-content: center; text-align: center; }

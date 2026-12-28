@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#163b31"><meta name="robots" content="noindex,nofollow"><title>Calvren | Your account</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/styles.css?v=20261226-editorial2"><link rel="stylesheet" href="/billing.css?v=google-20261228"><script type="module" src="/client-portal.js?v=google-20261228"></script><link rel="stylesheet" href="/usability.css?v=20261206-video20-mobile2"><script type="module" src="/usability.js?v=20261206-video20-mobile2"></script><script type="module" src="/shared.js?v=20261206-video20-mobile2"></script><link href="/refinement.css?v=20261226-editorial2" rel="stylesheet"/><link rel="preload" href="/fonts/manrope-variable.woff2" as="font" type="font/woff2" crossorigin/><link rel="stylesheet" href="/calvren-design.css"/>
+<link rel="stylesheet" href="/typography.css?v=1"/>
 </head><body class="account-page">
 <a href="#main" class="skip">Skip to content</a><header class="header"><a class="brand" href="/">calvren<span class="brand-dot">.</span></a><button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-navigation"><span class="menu-label">Menu</span><span class="menu-bars" aria-hidden="true"></span></button><nav id="site-navigation" aria-label="Main navigation"><a href="/">Home</a><a href="/payment">Subscriptions</a><a href="/contact.html">Support</a></nav></header>
 <main id="main" class="document billing-main">
 <div id="client-portal-heading">
-<p class="eyebrow">YOUR CALVREN ACCOUNT</p>
-<h1>Welcome to Calvren.</h1>
-<p class="billing-intro">Manage your plan, finish setup and see your business activity.</p>
+<h1>Calvren client portal</h1>
+<p class="billing-intro">Access your business workspace, subscription and setup details.</p>
 </div>
 <section class="billing-card billing-account" id="auth-panel">
 <div class="auth-tabs" role="group" aria-label="Account access">
@@ -14,13 +14,13 @@
 <button type="button" class="auth-tab" data-auth-view="signup" aria-pressed="false">Create account</button>
 </div>
 <form id="client-login" autocomplete="on">
-<h2>Welcome back.</h2>
+<h2>Sign in to your account</h2>
 <div id="google-sign-in" class="google-sign-in" hidden>
 <button class="button" id="client-google" type="button">Continue with Google</button>
 <p class="billing-small">Use the Google account with your Calvren email address.</p>
 </div>
-<label for="client-email">Business email</label><input autocapitalize="none" autocomplete="email" id="client-email" inputmode="email" maxlength="254" placeholder="you@yourbusiness.com" required="" spellcheck="false" type="email"/>
-<label for="client-password">Password</label><input id="client-password" type="password" autocomplete="current-password" required placeholder="Your password">
+<label for="client-email">Business email</label><input autocapitalize="none" autocomplete="username" id="client-email" inputmode="email" maxlength="254" placeholder="you@yourbusiness.com" required="" spellcheck="false" type="email"/>
+<label for="client-password">Password</label><div class="account-password"><input id="client-password" type="password" autocomplete="current-password" required></div>
 <button class="button" type="submit">Sign in</button>
 <button class="auth-text-button" data-auth-view="reset" type="button">Forgot password?</button>
 <button class="auth-text-button" data-auth-view="legacy" type="button">Previously used an email sign-in link?</button>
@@ -30,8 +30,8 @@
 <p class="billing-small">Your account is free to create. You won't be charged until you choose and confirm a subscription in Stripe.</p>
 <label for="signup-name">Full name</label><input id="signup-name" name="name" type="text" autocomplete="name" maxlength="100" minlength="2" required placeholder="Your full name">
 <label for="signup-email">Business email</label><input autocapitalize="none" autocomplete="email" id="signup-email" inputmode="email" maxlength="254" placeholder="you@yourbusiness.com" required="" spellcheck="false" type="email"/>
-<label for="signup-password">Create password</label><input aria-describedby="password-guidance" autocomplete="new-password" id="signup-password" maxlength="72" minlength="8" placeholder="At least 8 characters" required="" type="password"/><small id="password-guidance">At least 8 characters. A unique password or passphrase is best.</small>
-<label for="signup-password-confirm">Confirm password</label><input id="signup-password-confirm" type="password" autocomplete="new-password" required minlength="8" maxlength="72" placeholder="Enter password again">
+<label for="signup-password">Create password</label><div class="account-password"><input aria-describedby="password-guidance" autocomplete="new-password" id="signup-password" maxlength="72" minlength="8" placeholder="At least 8 characters" required="" type="password"/></div><small id="password-guidance">At least 8 characters. A unique password or passphrase is best.</small>
+<label for="signup-password-confirm">Confirm password</label><div class="account-password"><input id="signup-password-confirm" type="password" autocomplete="new-password" required minlength="8" maxlength="72" placeholder="Enter password again"></div>
 <button class="button" type="submit">Create account →</button>
 <p class="billing-small">We'll email you a confirmation link to verify you own this address.</p>
 </form>
@@ -61,7 +61,7 @@
 <button class="auth-text-button" data-auth-view="reset" type="button">Forgot your password?</button>
 </form>
 <div id="client-captcha" hidden aria-label="Human verification"></div>
-<div class="account-help"><p><strong>No payment details needed to create an account.</strong> If you subscribe, Stripe handles payment on its checkout page.</p><p><a href="/privacy.html">How we handle your information</a> · <a href="/contact.html">Get help</a></p></div></section>
+<div class="account-help"><p><a href="/privacy.html">Privacy policy</a> <a href="/contact.html">Account support</a></p></div></section>
 <p id="client-notice" class="billing-notice account-notice" role="status" aria-live="polite"></p>
 <section id="client-payment-pending" class="billing-card billing-checkout-status" aria-labelledby="client-pending-title" hidden>
 <div class="billing-progress-mark" aria-hidden="true"><span></span></div>
@@ -112,8 +112,8 @@
 </div>
 <form id="client-new-password" hidden>
 <h3 id="password-form-title">Choose your password</h3>
-<label for="new-client-password">New password</label><input id="new-client-password" type="password" autocomplete="new-password" minlength="8" maxlength="72" required placeholder="At least 8 characters">
-<label for="new-client-password-confirm">Confirm new password</label><input id="new-client-password-confirm" type="password" autocomplete="new-password" minlength="8" maxlength="72" required>
+<label for="new-client-password">New password</label><div class="account-password"><input id="new-client-password" type="password" autocomplete="new-password" minlength="8" maxlength="72" required placeholder="At least 8 characters"></div>
+<label for="new-client-password-confirm">Confirm new password</label><div class="account-password"><input id="new-client-password-confirm" type="password" autocomplete="new-password" minlength="8" maxlength="72" required></div>
 <button class="button" type="submit">Save new password →</button>
 </form>
 </section>
