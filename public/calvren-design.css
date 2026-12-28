@@ -1,0 +1,241 @@
+/* Shared visual details for Calvren's customer-facing pages. */
+:root {
+  --cv-radius: 24px;
+  --cv-forest: #143329;
+  --cv-lime: #d7ebaf;
+  --cv-grid: #ddedcb16;
+}
+
+.header, .ob-header {
+  border-bottom: 1px solid var(--line, #dde4d7);
+}
+
+.header .brand-dot {
+  color: #b85a35;
+}
+
+body .footer {
+  border-top: 1px solid var(--line, #dde4d7);
+}
+
+:where(a, button, input, textarea, select):focus-visible {
+  outline-offset: 4px;
+}
+
+.simple-home .landing-hero {
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: 14px;
+}
+
+.simple-home .landing-hero .hero-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-radius: var(--cv-radius);
+  background:
+    radial-gradient(ellipse at 110% 100%, #345540 0, transparent 68%),
+    var(--cv-forest);
+}
+
+.simple-home .landing-hero .hero-title {
+  max-width: 12ch;
+  font-size: clamp(43px, 4.65vw, 69px);
+  line-height: 1.035;
+}
+
+.simple-home .landing-hero .hero-title em {
+  color: var(--cv-lime);
+  font-style: normal;
+}
+
+.simple-home .landing-hero .hero-actions .button {
+  background: var(--cv-lime);
+  border-color: var(--cv-lime);
+  color: #132d22;
+}
+
+.simple-home .landing-hero .hero-actions .button:hover {
+  background: #edf6d7;
+}
+
+.simple-home .landing-hero .studio-stage {
+  align-content: center;
+  display: grid;
+  border-radius: var(--cv-radius);
+  background: radial-gradient(ellipse at 93% 0, #4b6241, transparent 75%), #20392c;
+}
+
+.landing-hero .studio-stage::before {
+  inset: 0;
+  transform: none;
+  background-image:
+    linear-gradient(var(--cv-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--cv-grid) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: linear-gradient(#000, transparent 88%);
+}
+
+.landing-hero .studio-stage-top {
+  font-size: 11px;
+}
+
+.landing-hero .studio-stage-label {
+  font-size: 15px;
+}
+
+.landing-hero .studio-message-label,
+.landing-hero .studio-outcome small {
+  font-size: 12px;
+}
+
+.studio-preview-note {
+  margin: 14px 0 0;
+  color: #d3e1cf;
+  font-size: 12px;
+}
+
+.simple-home .landing-paths {
+  gap: 14px;
+}
+
+.simple-home .landing-paths a {
+  border-radius: 17px;
+}
+
+.simple-home .work-editorial-grid {
+  grid-template-columns: 1fr 1.4fr .85fr;
+  gap: 14px;
+}
+
+.simple-home .work-editorial-grid .work-photo,
+.simple-home .work-editorial-grid .editorial-image {
+  height: clamp(215px, 25vw, 350px);
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  aspect-ratio: auto;
+  border-radius: var(--cv-radius);
+}
+
+.work-editorial-grid .work-photo img {
+  min-height: 0;
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  object-position: center 44%;
+}
+
+body .receptionist-price-card,
+body .direct-contact-panel,
+body .contact-section,
+body .billing-card,
+body .billing-plan-option,
+body .conversion-panel,
+body .ob-panel {
+  border-radius: var(--cv-radius);
+}
+
+body .receptionist-price-card,
+body .direct-contact-panel,
+body .billing-card,
+body .conversion-panel,
+body .ob-panel {
+  box-shadow: 0 18px 48px #142e2310;
+}
+
+body .receptionist-price-card {
+  background-image: radial-gradient(ellipse at 100% 0%, #78965c1d, transparent 75%);
+}
+
+body .billing-plan-option[aria-pressed="true"] {
+  outline: 2px solid #3e7758;
+  outline-offset: 2px;
+}
+
+body .billing-plan-option:focus-visible {
+  outline: 3px solid #ad461f;
+  outline-offset: 4px;
+}
+
+@media (max-width: 860px) {
+  .simple-home .landing-hero {
+    grid-template-columns: 1fr;
+  }
+
+  .simple-home .landing-hero .hero-title {
+    font-size: clamp(40px, 8vw, 61px);
+  }
+}
+
+@media (max-width: 640px) {
+  .simple-home .work-editorial-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .simple-home .work-editorial-grid .work-photo {
+    grid-column: 1 / -1;
+    height: clamp(200px, 60vw, 320px);
+  }
+
+  .simple-home .work-editorial-grid .editorial-image {
+    height: clamp(130px, 42vw, 240px);
+  }
+}
+
+.simple-contact .contact-hero,
+.simple-receptionist .receptionist-hero {
+  max-width: 1120px;
+  margin: clamp(16px, 3vw, 36px) auto 0;
+  width: calc(100% - 40px);
+  padding: clamp(24px, 5vw, 64px);
+  border-radius: var(--cv-radius);
+  background:
+    radial-gradient(ellipse at 105% 105%, #426048, transparent 67%),
+    var(--cv-forest);
+}
+
+.simple-receptionist .call-scenario-workspace {
+  border-radius: var(--cv-radius);
+  background-image:
+    linear-gradient(#69825519 1px, transparent 1px),
+    linear-gradient(90deg, #69825519 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.billing-main > h1,
+.conversion-wrap > h1,
+.ob-intro h1 {
+  text-wrap: balance;
+}
+
+body .billing-plan-option.featured {
+  border-color: #6d8862;
+  background: linear-gradient(150deg, #e8f0dc, #f6f8ef 68%);
+}
+
+html[data-cv-theme=dark] body .billing-plan-option.featured {
+  background: #253d31;
+}
+
+@media (max-width: 480px) {
+  .simple-contact .contact-hero,
+  .simple-receptionist .receptionist-hero {
+    width: calc(100% - 28px);
+    padding: 24px 18px;
+  }
+}
+
+@media print {
+  .simple-contact .contact-hero,
+  .simple-receptionist .receptionist-hero {
+    background: white;
+  }
+}
+
+@media (max-width: 480px) {
+  .ob-intro h1 {
+    font-size: clamp(36px, 11vw, 52px);
+    overflow-wrap: anywhere;
+  }
+}
