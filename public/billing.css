@@ -186,3 +186,17 @@
 .document.billing-main .client-dashboard-services .hub-workspace{border-top:1px solid #e3ebe3;margin-top:28px}
 .document.billing-main .client-dashboard-services .hub-panel{background:#fbfcfa;border-color:#e3ebe3}
 @media(max-width:640px){.client-dashboard-banner{padding:26px 22px;margin-bottom:24px}.client-dashboard-monogram{width:58px;height:58px;font-size:32px}.client-dashboard-section-label{font-size:9px}.client-plan-summary{align-items:flex-start;flex-direction:column;padding:18px}.document.billing-main .client-dashboard-services .billing-benefits{grid-template-columns:1fr}.document.billing-main .client-dashboard-overview,.document.billing-main .client-dashboard-services{padding:20px}.document.billing-main .client-dashboard-overview .billing-actions{align-items:stretch}.document.billing-main .client-dashboard-overview .billing-actions .button{text-align:center}}
+
+.billing-card .google-sign-in:not([hidden]){
+  display:grid;
+  gap:8px;
+  padding-bottom:16px;
+  border-bottom:1px solid var(--line);
+}
+.billing-card .google-sign-in .button{
+  width:100%;
+  background:var(--paper);
+  color:var(--ink);
+  border:1px solid var(--line);
+}
+.billing-card .google-sign-in p{margin:0}

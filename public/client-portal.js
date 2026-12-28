@@ -2,14 +2,26 @@ import {authRequest} from "/auth-request.js";
 import {requestJson} from "/request-json.js";
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2.57.0";
 
-const supabase=createClient("https://xjfsukhfmkgvlfpgjevg.supabase.co","sb_publishable_cCLJ_WnlgiBsHsU0BzWcvQ_ID03dhxw",{
+const supabaseUrl="https://xjfsukhfmkgvlfpgjevg.supabase.co";
+const supabaseKey="sb_publishable_cCLJ_WnlgiBsHsU0BzWcvQ_ID03dhxw";
+const supabase=createClient(supabaseUrl,supabaseKey,{
   auth:{flowType:"implicit",detectSessionInUrl:true,autoRefreshToken:true,persistSession:true}
 });
 const $=id=>document.getElementById(id);
 // Must match an explicitly allowed Supabase Auth Redirect URL.
 const clientRedirectUrl="https://calvren.ca/client";
 const isBilling=!!$("billing-checkout");
-const checkoutReturn=!isBilling&&new URLSearchParams(location.search).get("checkout")==="success";
+const clientQuery=new URLSearchParams(location.search);
+const clientHash=new URLSearchParams(location.hash.slice(1));
+const authReturned=["access_token","error","error_description"].some(key=>clientHash.has(key)||clientQuery.has(key));
+let googleCheckoutReturn=false;
+if(!isBilling&&authReturned){
+  try{
+    googleCheckoutReturn=sessionStorage.getItem("calvren-google-checkout-return")==="yes";
+    sessionStorage.removeItem("calvren-google-checkout-return");
+  }catch{}
+}
+const checkoutReturn=!isBilling&&(clientQuery.get("checkout")==="success"||googleCheckoutReturn);
 let checkoutVerificationPending=checkoutReturn,checkoutVerificationRunning=false;
 const captchaSiteKey=document.querySelector('meta[name="calvren-turnstile-site-key"]')?.content?.trim()||"";
 let captchaToken="",captchaWidget=null,recovery=false,passwordPanelOpen=false;
@@ -305,6 +317,31 @@ async function loadAutomation(){
 }
 // A single secure client-account entry point for billing, dashboard and onboarding.
 document.querySelectorAll("[data-auth-view]").forEach(b=>b.addEventListener("click",()=>selectAuthView(b.dataset.authView)));
+const googleButton=$("client-google");
+if(googleButton){
+  void requestJson(supabaseUrl+"/auth/v1/settings",{headers:{apikey:supabaseKey}})
+    .then(settings=>{$("google-sign-in").hidden=settings.external?.google!==true;})
+    .catch(()=>{ /* Email sign-in stays available if provider settings cannot load. */ });
+  googleButton.addEventListener("click",async ()=>{
+    if(googleButton.disabled)return;
+    googleButton.disabled=true;
+    notice("");
+    try{
+      if(checkoutReturn)sessionStorage.setItem("calvren-google-checkout-return","yes");
+      if(chosen&&Object.hasOwn(planLabels,chosen))sessionStorage.setItem("calvren-checkout-plan",chosen);
+      const {data,error}=await authRequest(()=>supabase.auth.signInWithOAuth({
+        provider:"google",
+        options:{redirectTo:clientRedirectUrl,skipBrowserRedirect:true}
+      }));
+      if(error||!data?.url)throw error||Error("Google sign-in did not return a redirect.");
+      location.assign(data.url);
+    }catch{
+      try{sessionStorage.removeItem("calvren-google-checkout-return");}catch{}
+      googleButton.disabled=false;
+      notice("Google sign-in could not start. Try again or sign in with email.",true);
+    }
+  });
+}
 $("client-login")?.addEventListener("submit",async event=>{
   event.preventDefault();const form=event.currentTarget,button=form.querySelector('[type="submit"]');if(button.disabled)return;button.disabled=true;
   try{
@@ -501,7 +538,9 @@ async function init(){
     if(user)void confirmCheckout();
     else notice("Sign in with your Calvren account to confirm your payment and continue onboarding.");
   }
-  if(returnedError)notice("Your account link could not be used: "+returnedError.replaceAll("+"," ")+". Request a fresh link.",true);
+  if(returnedError&&(authHash.has("error")||authQuery.has("error"))&&!authHash.has("type")&&!authQuery.has("type"))
+    notice("Sign-in could not be completed. Try again or use email sign-in.",true);
+  else if(returnedError)notice("Your account link could not be used: "+returnedError.replaceAll("+"," ")+". Request a fresh link.",true);
   else if(recovery&&user)notice("Choose a new password below to finish resetting your account.");
 }
 document.addEventListener("visibilitychange",()=>{
