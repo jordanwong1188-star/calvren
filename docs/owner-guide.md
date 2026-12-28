@@ -9,7 +9,7 @@ GitHub repository: jordanwong1188-star/calvren
 ## Current services
 - Cloudflare Pages: production website and same-origin API proxy.
 - Supabase: tenant-isolated records, authentication, backend Edge Function and private operational reporting.
-- Stripe: Starter C$275, Growth C$499, Pro C$775 per month, with C$349 one-time setup (before applicable tax).
+- Stripe: Starter C$349, Growth C$499, Pro C$775 per month, with respective one-time setup fees of C$150, C$200 and C$300 (before applicable tax).
 - Formspree: backup receipt path when Calvren intake is unavailable, and browser no-JavaScript fallback.
 - Resend: acknowledgement and owner notification only when verified sender credentials are configured.
 - Supabase pg_cron + signed Edge Function dispatch: automatic five-minute follow-ups and daily Growth/Pro work. Actual backend runs are recorded privately.

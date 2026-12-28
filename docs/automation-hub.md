@@ -1,4 +1,4 @@
-> **Current production information (November 2026):** Calvren runs at https://calvren.ca on Cloudflare Pages with Supabase Edge Functions. Standard monthly pricing and one-time setup: Starter C$275 + C$150, Growth C$499 + C$200, Pro C$775 + C$300. AI Receptionist is custom quoted. Old Netlify instructions are historical; see [reliability guide](operational-reliability.md).
+> **Current production information:** Calvren runs at https://calvren.ca on Cloudflare Pages with Supabase Edge Functions. Standard monthly pricing and one-time setup: Starter C$349 + C$150, Growth C$499 + C$200, Pro C$775 + C$300. AI Receptionist is custom quoted. Old Netlify instructions are historical; see [reliability guide](operational-reliability.md).
 
 # Growth and Pro production automation hub
 Updated 2026-11-22.
@@ -31,7 +31,7 @@ monthly price identifiers must match `server/billing.mts`:
 
 | Plan | Live monthly Stripe Price ID | Growth/Pro scheduled features |
 | --- | --- | --- |
-| Starter (C$275) | `price_1UdENaQ9mewkKyl5MBpGJDZS` | Not included |
+| Starter (C$349) | `price_1UrEI5Q9mewkKyl5csOMAoFk` | Not included |
 | Growth (C$499) | `price_1UbeD6Q9mewkKyl5iEgpMMQm` | Eligible after approval |
 | Pro (C$775) | `price_1UbeD7Q9mewkKyl5szjSTpZ6` | Eligible after approval |
 

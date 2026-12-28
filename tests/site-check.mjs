@@ -238,8 +238,8 @@ try{
   await unpaidContext.route("**/api/billing/*",route=>{
     const url=new URL(route.request().url());
     if(url.pathname==="/api/billing/public")return route.fulfill({status:200,contentType:"application/json",
-      body:JSON.stringify({ready:true,amount:27500,setup_amount:15000,first_payment:42500,currency:"cad",interval:"month",interval_count:1,test_mode:false,plans:{
-        starter:{ready:true,amount:27500,setup_amount:15000,first_payment:42500},growth:{ready:true,amount:49900,setup_amount:20000,first_payment:69900},pro:{ready:true,amount:77500,setup_amount:30000,first_payment:107500}
+      body:JSON.stringify({ready:true,amount:34900,setup_amount:15000,first_payment:49900,currency:"cad",interval:"month",interval_count:1,test_mode:false,plans:{
+        starter:{ready:true,amount:34900,setup_amount:15000,first_payment:49900},growth:{ready:true,amount:49900,setup_amount:20000,first_payment:69900},pro:{ready:true,amount:77500,setup_amount:30000,first_payment:107500}
       }})});
     if(url.pathname==="/api/billing/me")return route.fulfill({status:200,contentType:"application/json",
       body:JSON.stringify({email:"fixture@example.com",paid:false,status:"none",activation:"pending"})});
@@ -265,7 +265,7 @@ try{
   assert.equal(checkoutRequests,1,"The dashboard must open Stripe Checkout without a payment/dashboard loop");
   // All three verified plans must be selectable, display the correct first payment
   // (including the plan-specific one-time setup), and send the selected plan to the server.
-  for(const [plan,monthly,setup,initial] of [["growth","499","200","699"],["pro","775","300","1075"],["starter","275","150","425"]]){
+  for(const [plan,monthly,setup,initial] of [["growth","499","200","699"],["pro","775","300","1075"],["starter","349","150","499"]]){
     await unpaidPage.goto(site+"/payment.html?plan="+plan,{waitUntil:"domcontentloaded"});
     await unpaidPage.locator("#billing-checkout").waitFor({state:"visible"});
     assert.equal(await unpaidPage.locator('[data-select-plan="'+plan+'"]').getAttribute("aria-pressed"),"true");
@@ -377,7 +377,7 @@ try{
       }};}`
   }));
   await signedInContext.route("**/api/billing/public",route=>route.fulfill({
-    status:200,contentType:"application/json",body:'{"ready":true,"amount":27500,"setup_amount":15000,"first_payment":42500,"currency":"cad","interval":"month","test_mode":false}'
+    status:200,contentType:"application/json",body:'{"ready":true,"amount":34900,"setup_amount":15000,"first_payment":49900,"currency":"cad","interval":"month","test_mode":false}'
   }));
   await signedInContext.route("**/api/billing/me",route=>route.fulfill({
     status:200,contentType:"application/json",body:'{"paid":false,"status":"none","activation":"pending"}'

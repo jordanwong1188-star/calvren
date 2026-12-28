@@ -1,6 +1,20 @@
-> **Current production information (November 2026):** Calvren runs at https://calvren.ca on Cloudflare Pages with Supabase Edge Functions. Standard monthly prices are Starter C$275, Growth C$499 and Pro C$775, plus C$349 one-time setup. Old figures and Netlify instructions below are historical; see [reliability guide](operational-reliability.md) for current setup.
+> **Current production information:** Calvren runs at https://calvren.ca on Cloudflare Pages with Supabase Edge Functions. Standard monthly prices are Starter C$349, Growth C$499 and Pro C$775, with respective one-time setup fees of C$150, C$200 and C$300. Old figures and Netlify instructions below are historical; see [reliability guide](operational-reliability.md) for current setup.
 
 # Calvren verified live subscription plans — November 10, 2026
+
+## Current pricing in CAD
+
+| Plan | Monthly | One-time setup | First payment before tax |
+| --- | ---: | ---: | ---: |
+| Starter | CA$349 | CA$150 | CA$499 |
+| Growth | CA$499 | CA$200 | CA$699 |
+| Pro | CA$775 | CA$300 | CA$1,075 |
+
+New checkout sessions use the live recurring and setup prices in `server/billing.mts`. Existing subscribers retain their agreed rates. Verify production pricing at `https://calvren.ca/api/billing/public`.
+
+## Historical configuration (November 10, 2026)
+
+The settings below document the November rollout.
 
 ## Original subscription pricing restored (CAD, before any applicable taxes)
 

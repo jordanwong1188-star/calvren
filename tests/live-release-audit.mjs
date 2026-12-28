@@ -42,7 +42,7 @@ for(const [path,marker] of pages){
     assert.ok(html.includes('id="client-payment-pending"'));
   }
   if(path==="/payment.html"){
-    for(const label of ["CA$275","CA$499","CA$775"])
+    for(const label of ["CA$349","CA$499","CA$775"])
       assert.ok(html.includes(label),label+" is missing from checkout page");
     for(const tier of ["starter","growth","pro"])
       assert.ok(html.includes('data-select-plan="'+tier+'"'),"Missing "+tier+" option");
@@ -82,8 +82,8 @@ const config=await publicBilling.json();
 assert.equal(config.ready,true,"Stripe setup is not ready");
 assert.equal(config.test_mode,false,"Live checkout must not use Stripe test mode");
 assert.equal(config.setup_amount,15000,"Unexpected default Starter setup fee");
-assert.equal(config.first_payment,42500,"Unexpected initial Starter payment");
-for(const [tier,amount,setup,first] of [["starter",27500,15000,42500],["growth",49900,20000,69900],["pro",77500,30000,107500]]){
+assert.equal(config.first_payment,49900,"Unexpected initial Starter payment");
+for(const [tier,amount,setup,first] of [["starter",34900,15000,49900],["growth",49900,20000,69900],["pro",77500,30000,107500]]){
   assert.equal(config.plans?.[tier]?.ready,true,tier+" live Stripe price unavailable");
   assert.equal(config.plans[tier].amount,amount,tier+" has the wrong price");
   assert.equal(config.plans[tier].setup_amount,setup,tier+" has the wrong setup fee");
