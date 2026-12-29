@@ -1,0 +1,48 @@
+/* Interior pages share the homepage's established editorial and account styles. */
+body[data-page=payment] .billing-main { max-width:1180px; }
+body[data-page=payment] .billing-plan-section { margin-block:2rem; padding-block:1.5rem; border-block:1px solid var(--line); }
+body[data-page=payment] .billing-plan-action { margin-top:auto; }
+.plan-first-charge { display:grid; width:100%; gap:4px; padding-block:.85rem; border-block:1px solid var(--line); }
+.plan-first-charge small,.summary-terms { font-size:.85rem; }
+body[data-page=payment] .billing-layout { align-items:start; }
+body[data-page=payment] #billing-first-payment { padding-block:1rem; border-block:1px solid var(--line); }
+body[data-page=privacy] .document { max-width:1140px; }
+.policy-layout { display:grid; grid-template-columns:minmax(170px,.42fr) minmax(0,1fr); gap:clamp(24px,6vw,84px);align-items:start; }
+.policy-nav { display:grid; gap:10px;border-top:2px solid currentColor;padding-block:18px; }
+.policy-nav a { font-size:.875rem;color:inherit; }
+.policy-layout article h2 { scroll-margin-top:100px; font-size:clamp(1.45rem,3vw,2.1rem); }
+.demo-email-options { border-block:1px solid var(--line);margin-block:1.25rem;padding-block:1rem; }
+.demo-email-options summary { cursor:pointer;font-weight:650; }
+.demo-email-options[open] form { margin-top:1rem; }
+body[data-page] :is(.admin-panel,.desk-pane,.ob-panel,.conversion-panel) {border-radius:var(--cv-radius,20px);}
+body[data-page] :is(.receptionist-next,.contact-section,.ob-guide-card) {scroll-margin-top:90px;}
+body:is([data-page="404"],[data-page=thanks],[data-page=try-demo],[data-page=unsubscribe-review]) main {
+ max-width:780px;margin:clamp(24px,6vw,80px) auto;padding:clamp(24px,5vw,64px);
+ border:1px solid var(--line);border-radius:var(--cv-radius,20px);
+}
+.account-page .billing-main:has(#auth-panel:not([hidden])) #client-portal-heading {
+ background:linear-gradient(0deg,#102c24ee,transparent 95%),url('/media/coastal-sunset.webp') center/cover;
+ color:#fff; padding:clamp(24px,4vw,52px);align-content:end;border-radius:20px 20px 0 0;
+}
+.account-page .billing-main:has(#auth-panel:not([hidden])) #client-portal-heading :is(h1,p) {color:inherit;}
+.account-page #auth-panel {margin:0;border-radius:0 0 20px 20px;}
+@media(min-width:800px){
+ .account-page .billing-main:has(#auth-panel:not([hidden])) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:1040px;margin:clamp(36px,5vw,80px) auto;padding-block:0;}
+ .account-page .billing-main:has(#auth-panel:not([hidden])) #client-portal-heading {border-radius:20px 0 0 20px;}
+ .account-page #auth-panel {border-radius:0 20px 20px 0;}
+ .account-page .account-notice {grid-column:1/-1;}
+}
+@media(max-width:799px){
+ .policy-layout {grid-template-columns:1fr;}
+ .policy-nav {grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+body.simple-receptionist .receptionist-price-card {padding:clamp(22px,3vw,40px);}
+body.simple-receptionist .receptionist-price-card .receptionist-money {margin-block:.35em;}
+body.simple-receptionist .receptionist-price-card li {border-top:1px solid var(--line);padding-block:.75rem;}
+body.simple-receptionist .receptionist-price-card li::before {top:.8rem;}
+body.simple-contact .contact-method {padding-block:1.15rem;}
+@media(min-width:960px){
+ body.simple-contact .contact-grid {grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(36px,7vw,100px);}
+ body[data-page^=onboarding] .ob-sidebar {position:sticky;top:24px;align-self:start;}
+ body[data-page=operator] .desk-nav {gap:.6rem;padding-block:1rem;}
+}
