@@ -1,0 +1,84 @@
+/* A caller's voice above the tear-off note the team receives. */
+.call-sheet {
+  --sheet-ink: #19382c;
+  --sheet-accent: #daedac;
+  min-width: 0;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 20px;
+  padding: clamp(22px, 2.6vw, 40px);
+  border: 1px solid #486044;
+  border-radius: var(--cv-radius, 24px);
+  color: #fcfaef;
+  background: radial-gradient(ellipse at 96% 6%, #53674469, transparent 62%), #203b2f;
+}
+.call-heading, .call-source, .call-ticket-label, .call-switch { display: flex; align-items: center; }
+.call-heading { justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
+.call-sheet .call-heading h2 {
+  margin: 0;
+  font: 650 clamp(18px, 1.6vw, 24px)/1.25 var(--sans);
+  color: inherit;
+  letter-spacing: -.04em;
+}
+.call-heading > span, .call-source { color: #d3dfca; font: 500 12px/1.5 var(--sans); }
+.call-picker { min-width: 0; margin: 0; padding: 0; border: 0; }
+.call-visually-hidden, .call-choice {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+}
+.call-switch { width: fit-content; max-width: 100%; padding: 3px; border-radius: 12px; background: #11291f; }
+.call-switch label {
+  display: grid; place-items: center; min-height: 44px; padding: 0 clamp(8px, 1.3vw, 20px);
+  border-radius: 9px; cursor: pointer; color: #e1e9db; font: 600 13px/1.2 var(--sans);
+}
+.call-switch label:hover { background: #314a39; }
+#scene-call:checked ~ .call-switch [for="scene-call"],
+#scene-quote:checked ~ .call-switch [for="scene-quote"],
+#scene-booking:checked ~ .call-switch [for="scene-booking"] { background: var(--sheet-accent); color: var(--sheet-ink); }
+#scene-call:focus-visible ~ .call-switch [for="scene-call"],
+#scene-quote:focus-visible ~ .call-switch [for="scene-quote"],
+#scene-booking:focus-visible ~ .call-switch [for="scene-booking"] { outline: 2px solid white; outline-offset: 2px; }
+.call-stories { display: grid; margin-top: 22px; }
+.call-scene {
+  grid-area: 1 / 1; visibility: hidden; min-width: 0;
+  display: grid; grid-template-rows: auto 1fr auto; row-gap: 12px;
+}
+#scene-call:checked ~ .call-stories .call-scene-call,
+#scene-quote:checked ~ .call-stories .call-scene-quote,
+#scene-booking:checked ~ .call-stories .call-scene-booking { visibility: visible; --voice-animation: call-voice; --note-animation: call-note; }
+.call-source { gap: 12px; font-variant-numeric: tabular-nums; }
+.call-wave { height: 23px; display: flex; align-items: center; gap: 2px; flex: 1; }
+.call-wave::after { content: ""; height: 1px; flex: 1; background: linear-gradient(90deg,#bcd69966,#bcd69912); }
+.call-wave i { display: block; height: var(--h); width: 3px; border-radius: 2px; background: var(--sheet-accent); }
+.call-sheet blockquote {
+  color: #fcfaef; border: 0; margin: 0 0 6px; padding: 0;
+  font: 500 clamp(24px, 2.35vw, 38px)/1.19 var(--sans); letter-spacing: -.045em; text-wrap: pretty;
+}
+.call-ticket {
+  position: relative; align-self: end; border-radius: 11px; color: var(--sheet-ink);
+  padding: 13px 18px 17px; background: #f2f1df; box-shadow: 0 4px 10px #061c181c;
+}
+.call-ticket-label {
+  gap: 7px; color: #425c49; margin-inline: -18px; padding: 0 18px 9px;
+  border-bottom: 1px dashed #879a7e; font: 650 12px/1.35 var(--sans);
+}
+.call-ticket-label::before, .call-ticket-label::after {
+  content: ""; position: absolute; top: 33px; width: 10px; height: 10px; border-radius: 50%; background: #243e31;
+}
+.call-ticket-label::before { left: -5px; }
+.call-ticket-label::after { right: -5px; }
+.call-sheet .call-ticket h3 { margin: 11px 0 4px; color: var(--sheet-ink); font: 700 clamp(17px,1.5vw,22px)/1.25 var(--sans); letter-spacing: -.035em; }
+.call-sheet .call-ticket p { margin: 0; color: #385042; font: 500 14px/1.5 var(--sans); }
+@media (prefers-reduced-motion: no-preference) {
+  .call-wave i { animation: var(--voice-animation, none) 420ms ease-in-out var(--beat) 2 alternate; }
+  .call-ticket { animation: var(--note-animation, none) 480ms cubic-bezier(.2,.8,.25,1) both; }
+  @keyframes call-voice { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
+  @keyframes call-note { from { opacity: .65; transform: translateY(9px) rotate(-.65deg); } to { opacity: 1; transform: none; } }
+}
+@media (max-width: 480px) {
+  .call-sheet { padding: 21px 18px; gap: 17px; }
+  .call-stories { margin-top: 17px; }
+  .call-switch { width: 100%; }
+  .call-switch label { flex: 1; }
+}

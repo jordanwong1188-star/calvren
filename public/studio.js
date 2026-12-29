@@ -1,30 +1,9 @@
 // The content works without libraries. Production builds serve pinned, local GSAP and Lenis assets.
 const reduced=matchMedia("(prefers-reduced-motion: reduce)");
 const desktop=matchMedia("(min-width:861px) and (hover:hover) and (pointer:fine)");
-const panel=document.getElementById("studio-example");
-const controls=[...document.querySelectorAll("[data-studio-example]")];
-const examples={
- quote:{channel:"Website enquiry",customer:"Hi, could I get a quote for a service next week?",reply:"Of course. What service do you need, and what day works best for you?",outcome:"Enquiry ready for review",detail:"Collect details before your team prepares a quote."},
- call:{channel:"Phone call",customer:"Our furnace is running, but the house keeps getting colder. Could someone call me after 3 p.m.?",reply:"I’ll pass that on to the team. What’s the best number for your callback?",outcome:"Callback requested",detail:"No heat. Customer available after 3 p.m."},
- booking:{channel:"Customer message",customer:"Could I move my Tuesday appointment to Thursday?",reply:"I can help collect the details. What time on Thursday would suit you?",outcome:"Change request ready for review",detail:"Your team or agreed booking workflow confirms availability."}
-};
-let activeAnimation=null,gsapApi=null;
-function stopAnimation(){activeAnimation?.kill?.();activeAnimation?.cancel?.();activeAnimation=null;if(panel){panel.style.removeProperty("opacity");panel.style.removeProperty("transform");}}
-function choose(key){
- if(!panel||!Object.hasOwn(examples,key))return;
- controls.forEach(node=>node.setAttribute("aria-pressed",String(node.dataset.studioExample===key)));
- stopAnimation();
- for(const node of panel.querySelectorAll("[data-studio-field]"))node.textContent=examples[key][node.dataset.studioField];
- if(reduced.matches)return;
- if(gsapApi)activeAnimation=gsapApi.fromTo(panel,{opacity:.7,y:8},{opacity:1,y:0,duration:.36,ease:"power2.out",clearProps:"opacity,transform"});
- else if(panel.animate)activeAnimation=panel.animate([{opacity:.7,transform:"translateY(8px)"},{opacity:1,transform:"none"}],{duration:300,easing:"cubic-bezier(.2,.7,.2,1)"});
-}
-controls.forEach(node=>node.addEventListener("click",()=>choose(node.dataset.studioExample)));
-reduced.addEventListener("change",()=>{if(reduced.matches)stopAnimation();});
 const installed=document.querySelector('meta[name="calvren-motion-vendor"]');
 function loadScript(src){return new Promise((resolve,reject)=>{const script=document.createElement("script");script.src=src;script.async=true;script.onload=resolve;script.onerror=reject;document.head.append(script);});}
 if(installed){
- if(panel)loadScript("/motion-vendor/gsap-3.13.0.min.js").then(()=>{gsapApi=window.gsap||null;}).catch(()=>{});
  // Desktop fine-pointer homepage only; mobile, reduced motion, forms and dialogs keep native scrolling.
  if(document.body.classList.contains("simple-home")){
   let lenis=null,loading=null;
