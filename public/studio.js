@@ -4,27 +4,9 @@ const desktop=matchMedia("(min-width:861px) and (hover:hover) and (pointer:fine)
 const panel=document.getElementById("studio-example");
 const controls=[...document.querySelectorAll("[data-studio-example]")];
 const examples={
-  "quote": {
-    "channel": "North Vancouver",
-    "customer": "Maya wants to replace a 12-year-old gas water heater. She can send photos of the tank and venting.",
-    "reply": "Call Maya at 604-555-0142 between noon and 1 p.m. to arrange an estimate.",
-    "outcome": "Quote requested",
-    "detail": "You decide whether a site visit is needed before giving a price."
-  },
-  "call": {
-    "channel": "Burnaby",
-    "customer": "Alex reports a furnace that stopped heating overnight. The thermostat is on, but the vents are blowing cold air.",
-    "reply": "Call Alex at 604-555-0163 as soon as your on-call technician is available.",
-    "outcome": "Priority callback requested",
-    "detail": "The customer is waiting for your team to confirm availability."
-  },
-  "booking": {
-    "channel": "Coquitlam",
-    "customer": "Sam needs to move Tuesday’s drain inspection. Thursday afternoon works, and the tenant can provide access.",
-    "reply": "Call Sam at 604-555-0187 after 3 p.m. once you’ve checked the schedule.",
-    "outcome": "Reschedule requested",
-    "detail": "The original appointment stays in place until your team confirms the change."
-  }
+ quote:{channel:"Website enquiry",customer:"Hi, could I get a quote for a service next week?",reply:"Of course. What service do you need, and what day works best for you?",outcome:"Enquiry ready for review",detail:"Collect details before your team prepares a quote."},
+ call:{channel:"Phone enquiry",customer:"Hi, I’m calling about your availability this Friday.",reply:"I can take your request. What service are you looking for, and how can the team reach you?",outcome:"Callback request captured",detail:"A configured receptionist can record the request for your team."},
+ booking:{channel:"Customer message",customer:"Could I move my Tuesday appointment to Thursday?",reply:"I can help collect the details. What time on Thursday would suit you?",outcome:"Change request ready for review",detail:"Your team or agreed booking workflow confirms availability."}
 };
 let activeAnimation=null,gsapApi=null;
 function stopAnimation(){activeAnimation?.kill?.();activeAnimation?.cancel?.();activeAnimation=null;if(panel){panel.style.removeProperty("opacity");panel.style.removeProperty("transform");}}
