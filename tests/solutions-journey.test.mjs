@@ -25,7 +25,7 @@ test("solutions provide a clear next action with consent-friendly audit link and
   assert.ok(section.includes('href="/contact.html?cta=solutions#project-form"'),"Audit should go to existing real contact form");
   assert.ok(section.includes('data-cta="audit-solutions"'));
   assert.ok(section.includes('href="/lead-demo.html"'), "Demo link should open the example directly.");
-  assert.ok(section.includes("No payment or obligation."));
+  assert.ok(section.includes("Request my free audit"));
   const shared=read("public/shared.js");
   assert.ok(shared.includes('"solutions"'),"New CTA source must be kept in allowed attribution values");
   const contact=read("public/contact.html");
