@@ -46,7 +46,7 @@ test("solutions retain a professional responsive layout without pictures",()=>{
   assert.ok(styles.includes(".solution-card-top"),"Preserve card typography and structure");
   assert.ok(styles.includes("min-width:0"),"Cards must shrink without horizontal overflow");
   const receptionist=read("public/ai-receptionist.html");
-  assert.ok(receptionist.includes("/media/service-workshop.jpg")&&!receptionist.includes("images.unsplash.com"));
+  assert.ok(receptionist.includes("/media/evening-shore.webp")&&!receptionist.includes("images.unsplash.com"));
   assert.ok(receptionist.includes("receptionist-workday-note"),"Retain the editorial section with licensed photography");
   assert.ok(styles.includes("prefers-reduced-motion"),"Respect reduced-motion preferences");
   assert.ok(homepage.includes("Request my free audit"),"Retain primary conversion path");

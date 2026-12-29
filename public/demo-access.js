@@ -11,11 +11,10 @@ function makeDialog(){
   const dialog=document.createElement("dialog");dialog.className="demo-access-dialog";dialog.setAttribute("aria-labelledby","demo-access-title");
   dialog.innerHTML=`
     <button type="button" class="demo-access-close" aria-label="Close demo signup">×</button>
-    <p class="eyebrow"><span class="tiny-dot"></span> YOUR FRONT-ROW SEAT</p>
-    <div class="demo-access-symbol" aria-hidden="true">↗</div>
-    <h2 id="demo-access-title">Serious about<br><em>fewer missed leads?</em></h2>
-    <p class="demo-access-description">Try the lead-to-booking simulation right away. Email signup is optional; promotional messages require your separate consent.</p>
-    <div class="demo-access-perks"><span>✓ Immediate access</span><span>✓ No password</span><span>✓ No card</span></div>
+    <h2 id="demo-access-title">Try a customer enquiry</h2>
+    <p class="demo-access-description">Follow a sample call from first contact to a booking.</p>
+    <a class="button full-width" href="/lead-demo.html">Try the demo as a guest →</a>
+    <details class="demo-email-options"><summary>Continue with an email address</summary>
     <form id="demo-access-form">
       <label for="demo-access-email">Your email (optional — or choose guest access)</label>
       <input id="demo-access-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required placeholder="you@yourbusiness.com">
@@ -25,8 +24,8 @@ function makeDialog(){
     </form>
     <p class="demo-access-status" role="status" aria-live="polite"></p>
     <a id="demo-open-link" class="button full-width" href="/lead-demo.html" hidden>Open the demo <span aria-hidden="true">↗</span></a>
-    <p class="demo-access-help"><a href="/lead-demo.html">Skip email and try the interactive demo →</a></p>
-    <p class="demo-access-fine">If you submit your email, we save it and your email preference privately. No account, password or email verification is required for this simulated demo. The optional introduction includes an unsubscribe link. <a href="/privacy.html">Privacy details</a>.</p>
+    
+    <p class="demo-access-fine">If you submit your email, we save it and your email preference privately. No account, password or email verification is required for this simulated demo. The optional introduction includes an unsubscribe link. <a href="/privacy.html">Privacy details</a>.</p></details>
     <a class="text-link" href="/#demo">Just browsing? Try the quick preview →</a>
     <p class="demo-access-help">Need a hand? <a href="mailto:calvrenautomation@gmail.com">Contact Calvren</a>.</p>`;
   document.body.append(dialog);dialog.querySelector(".demo-access-close").addEventListener("click",()=>dialog.close());
