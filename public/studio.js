@@ -5,7 +5,7 @@ const panel=document.getElementById("studio-example");
 const controls=[...document.querySelectorAll("[data-studio-example]")];
 const examples={
  quote:{channel:"Website enquiry",customer:"Hi, could I get a quote for a service next week?",reply:"Of course. What service do you need, and what day works best for you?",outcome:"Enquiry ready for review",detail:"Collect details before your team prepares a quote."},
- call:{channel:"Phone enquiry",customer:"Hi, I’m calling about your availability this Friday.",reply:"I can take your request. What service are you looking for, and how can the team reach you?",outcome:"Callback request captured",detail:"A configured receptionist can record the request for your team."},
+ call:{channel:"Phone call",customer:"Our furnace stopped heating. We’re in Burnaby. Could someone call me after 3 p.m.?",reply:"I’ll pass that on to the team. What’s the best number for your callback?",outcome:"Callback requested",detail:"No heat in Burnaby. Customer available after 3 p.m."},
  booking:{channel:"Customer message",customer:"Could I move my Tuesday appointment to Thursday?",reply:"I can help collect the details. What time on Thursday would suit you?",outcome:"Change request ready for review",detail:"Your team or agreed booking workflow confirms availability."}
 };
 let activeAnimation=null,gsapApi=null;
